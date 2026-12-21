@@ -1,0 +1,312 @@
+/* What lies above the page */
+.shade {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(3, 2, 3, 0.62);
+}
+
+.sheet {
+  position: fixed;
+  z-index: 31;
+  inset: 14px 14px 14px auto;
+  width: min(430px, calc(100vw - 28px));
+  background: var(--panel);
+  border-radius: calc(26px * var(--rounding));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  outline: 0;
+}
+
+.sheetbody {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+}
+
+.sheetbody > * {
+  flex-shrink: 0;
+}
+
+.sheetbody > h2 {
+  padding-right: 50px;
+  font-size: 1.3rem;
+}
+
+.sheet .hero + h2 {
+  padding-right: 0;
+}
+
+.sheetfoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px calc(18px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+
+.sheetfoot .wide {
+  margin: 0;
+}
+
+.sheetfoot .ib.big {
+  width: 50px;
+  height: 50px;
+  border-radius: calc(16px * var(--rounding));
+}
+
+.sheet .close {
+  position: absolute;
+  right: 15px;
+  top: 15px;
+  z-index: 2;
+  background: #0009;
+  transition:
+    opacity 0.2s,
+    background 0.2s,
+    color 0.2s;
+}
+
+.sheet.scrolled .close {
+  opacity: 0.35;
+}
+
+.sheet.scrolled .close:hover {
+  opacity: 1;
+}
+
+.sheet .tabs {
+  align-self: stretch;
+  background: var(--pit);
+  margin-bottom: 6px;
+}
+
+.sheet .tabs button {
+  flex: 1;
+  padding: 0 10px;
+}
+
+.grab {
+  display: none;
+}
+
+.sheet .facts {
+  justify-content: flex-start;
+}
+
+.sheet .chip {
+  background: var(--raise);
+}
+
+#toasts {
+  position: fixed;
+  z-index: 70;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 17px 10px 12px;
+  border-radius: calc(20px * var(--rounding));
+  background: var(--ink);
+  color: #111;
+  font-weight: 560;
+  box-shadow: 0 10px 32px #0009;
+}
+
+.toast .i {
+  color: color-mix(in srgb, var(--accent) 78%, #000);
+  stroke-width: 2.6;
+}
+
+.toast.bad {
+  background: #2b1d08;
+  color: #ffd18a;
+}
+
+.toast.bad .i {
+  color: var(--amber);
+  stroke-width: 2;
+}
+
+/* Tooltip */
+.tip {
+  position: fixed;
+  z-index: 80;
+  padding: 5px 11px;
+  border-radius: calc(10px * var(--rounding));
+  background: var(--ink);
+  color: #111;
+  font-weight: 560;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* A small window next to the button that opened it */
+.popover {
+  position: fixed;
+  z-index: 40;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: calc(20px * var(--rounding));
+  background: var(--raise);
+  box-shadow:
+    0 0 0 1px var(--track),
+    0 18px 50px #000c;
+  outline: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, calc(100vw - 24px));
+  padding: 16px 18px 18px;
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+
+.info h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.02rem;
+  font-weight: 620;
+}
+
+.info h3 .i {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.info h4 {
+  margin: 4px 0 -4px;
+  color: var(--dim);
+  font-size: 0.84rem;
+  font-weight: 560;
+}
+
+.info :is(ol, ul) {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.info li {
+  padding-left: 3px;
+  overflow-wrap: anywhere;
+}
+
+.info li::marker {
+  color: var(--accent);
+  font-weight: 620;
+}
+
+.info pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: calc(12px * var(--rounding));
+  background: var(--pit);
+  font:
+    450 0.76rem/1.5 ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Number, symbol and name of each group */
+.levels {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 5px 10px;
+  padding: 10px 14px;
+  border-radius: calc(14px * var(--rounding));
+  background: var(--pit);
+}
+
+.levels b {
+  min-width: 1.4em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.levels .i {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+/* The list of servers */
+.menu {
+  width: min(320px, calc(100vw - 24px));
+  padding: 6px;
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: calc(14px * var(--rounding));
+  text-align: left;
+  transition: background 0.2s;
+}
+
+.menu-row:hover {
+  background: var(--line);
+}
+
+.menu-row > .i,
+.menu-row .num .i {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.menu-row .num {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--dim);
+}
+
+.menu > .list + .menu-row {
+  margin-top: 4px;
+  color: var(--dim);
+}

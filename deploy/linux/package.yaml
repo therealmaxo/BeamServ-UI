@@ -1,0 +1,23 @@
+# The app for Linux as .deb and .rpm, see deploy/build.sh
+name: beamserv-ui-app
+arch: ${ARCH}
+version: ${VERSION}
+maintainer: MXS <https://github.com/therealmaxo/BeamServ-UI/issues>
+vendor: MXS
+homepage: https://github.com/therealmaxo/BeamServ-UI
+license: GPL-3.0
+section: games
+description: |
+  Manage BeamNG servers.
+  Connects to a BeamServ-UI or runs BeamMP servers on this computer.
+contents:
+  - { src: 'dist/beamserv-ui-app-linux-${ARCH}', dst: /usr/bin/beamserv-ui-app, expand: true, file_info: { mode: 0755 } }
+  - { src: deploy/linux/beamserv-ui.desktop, dst: /usr/share/applications/beamserv-ui.desktop }
+  - { src: ui/static/icon.svg, dst: /usr/share/icons/hicolor/scalable/apps/beamserv-ui.svg }
+  - { src: LICENSE, dst: /usr/share/doc/beamserv-ui-app/copyright }
+overrides:
+  deb:
+    depends: [libc6, 'libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37', ca-certificates]
+    recommends: [liblua5.3-0]
+  rpm:
+    depends: ['libwebkit2gtk-4.1.so.0()(64bit)', ca-certificates]

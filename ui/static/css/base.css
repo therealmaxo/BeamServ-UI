@@ -1,0 +1,314 @@
+@font-face {
+  font-family: Saira;
+  src: url(../vendor/saira.woff2) format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 125%;
+  font-display: swap;
+}
+
+/* Further letters are only loaded where a text has them */
+@font-face {
+  font-family: Saira;
+  src: url(../vendor/saira-ext.woff2) format('woff2');
+  font-weight: 100 900;
+  font-stretch: 50% 125%;
+  font-display: swap;
+  unicode-range: U+0100-017F, U+0218-021B, U+1E9E;
+}
+
+/* Saira has no Cyrillic letters, and Exo 2 comes closest */
+@font-face {
+  font-family: Saira;
+  src: url(../vendor/exo2-cyrillic.woff2) format('woff2');
+  font-weight: 100 900;
+  size-adjust: 103%;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+2116;
+}
+
+@property --p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --v {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --f {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+:root {
+  color-scheme: dark;
+  --accent: #ff1f2d;
+  --on-accent: #fff;
+  --rounding: 1;
+  --hot: color-mix(in srgb, var(--accent) 80%, #ffb09a);
+  --glow: color-mix(in srgb, var(--accent) 35%, transparent);
+  --ember: color-mix(in srgb, var(--accent) 30%, var(--bg));
+  --pale: color-mix(in srgb, var(--accent) 32%, #fff);
+  --bad: #ff5a4d;
+  --signal: #ff1f2d;
+  --amber: #ffb02e;
+  --ink: #f4f1ee;
+  --dim: #918d93;
+  --faint: #625f66;
+  --spring: linear(
+    0,
+    0.0586,
+    0.19,
+    0.3464,
+    0.4997,
+    0.635,
+    0.7464,
+    0.833,
+    0.8972,
+    0.9425,
+    0.9729,
+    0.9921,
+    1.0032,
+    1.0089,
+    1.0109,
+    1.0109,
+    1.0097,
+    1.008,
+    1.0063,
+    1.0047,
+    1
+  );
+  --soft: cubic-bezier(0.22, 0.8, 0.28, 1);
+  --rail: 76px;
+  --open: 216px;
+  --radius: 20px;
+}
+
+/* Tones. --track: rails and switches, --mark: dots and pale symbols */
+:root,
+[data-tone='black'] {
+  --bg: #070708;
+  --nav: #0a0a0c;
+  --pit: #0c0c0e;
+  --panel: #111114;
+  --raise: #19191d;
+  --line: #222228;
+  --track: #26262c;
+  --mark: #3a3840;
+}
+
+[data-tone='graphite'] {
+  --bg: #131417;
+  --nav: #16171b;
+  --pit: #191a1e;
+  --panel: #1f2025;
+  --raise: #292a30;
+  --line: #32343b;
+  --track: #383a42;
+  --mark: #4d4f58;
+  --dim: #9c9aa1;
+  --faint: #74727a;
+}
+
+[data-tone='warm'] {
+  --bg: #0d0907;
+  --nav: #110c0a;
+  --pit: #14100d;
+  --panel: #1a1511;
+  --raise: #241d18;
+  --line: #2f2620;
+  --track: #352b24;
+  --mark: #4a3d34;
+  --dim: #a0948a;
+  --faint: #73675e;
+}
+
+[data-tone='night'] {
+  --bg: #060912;
+  --nav: #080c17;
+  --pit: #0a0f1c;
+  --panel: #0f1525;
+  --raise: #171f33;
+  --line: #202a42;
+  --track: #26304a;
+  --mark: #364262;
+  --dim: #8e97ac;
+  --faint: #616b83;
+}
+
+[data-corners='sharp'] {
+  --rounding: 0.24;
+  --radius: 6px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background: var(--bg);
+  overflow-x: clip;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--track) transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font:
+    450 16px/1.4 Saira,
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  overflow-x: clip;
+}
+
+.still,
+.still *,
+.still ::before,
+.still ::after {
+  transition: none !important;
+}
+
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h2 {
+  font-weight: 620;
+  font-size: 1.12rem;
+  font-stretch: 108%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+
+h2 > .i {
+  color: var(--accent);
+}
+
+h2 > .ib,
+h2 > .field {
+  margin-left: auto;
+}
+
+h3 {
+  font-weight: 550;
+  font-size: 0.92rem;
+  color: var(--dim);
+  margin-top: 10px;
+}
+
+small {
+  color: var(--dim);
+  font-size: 0.84rem;
+}
+
+hr {
+  border: 0;
+  height: 1px;
+  background: var(--line);
+  margin: 8px 0;
+  width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+input {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: 0;
+  min-width: 0;
+}
+
+input::placeholder {
+  color: var(--faint);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.i {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+.num,
+output,
+.stepper input,
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+.space {
+  flex: 1;
+}
+
+.hint {
+  color: var(--dim);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.hint .i {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+
+.warn {
+  color: var(--amber);
+}
+
+/* Long hints in narrow fields end with … instead of being cut */
+input {
+  text-overflow: ellipsis;
+}

@@ -1,0 +1,25 @@
+# BeamServ-UI to try out, see README.md. Only for your own network: every password in here is "playground".
+services:
+  playground:
+    build: { context: .., dockerfile: playground/Dockerfile }
+    image: beamserv-ui-playground
+    container_name: beamserv-ui-playground
+    ports:
+      - '3020:3020' # start here
+      - '3021:3021' # the empty BeamServ-UI
+      - '3022:3022' # the demo
+    volumes:
+      - data:/data
+      - ../dist:/apps:ro # builds of the apps, if you have made some
+    extra_hosts:
+      - 'mail.example:127.0.0.1'
+      # The invented servers must not talk to BeamMP
+      - 'backend.beammp.com:127.0.0.1'
+      - 'backup1.beammp.com:127.0.0.1'
+      - 'backup2.beammp.com:127.0.0.1'
+      - 'auth.beammp.com:127.0.0.1'
+    mem_limit: 900m
+    cpus: 3
+    init: true
+volumes:
+  data:

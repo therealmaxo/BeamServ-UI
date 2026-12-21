@@ -1,0 +1,9 @@
+/dist/
+/data/
+*.db
+*.db-*
+config.json
+setup-code
+.env
+*.syso
+*.keystore

@@ -1,0 +1,25 @@
+# docker compose up -d, then: docker compose logs   (shows the setup link)
+services:
+  beamserv-ui:
+    image: ghcr.io/therealmaxo/beamserv-ui:latest
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "3010:3010"         # website
+      - "30814:30814/tcp"   # game, only if BeamServ-UI runs the server itself
+      - "30814:30814/udp"   # every further server needs its port here as well
+    volumes:
+      - data:/data
+      # An existing Pterodactyl server: mount its folder and enter /server during the setup
+      # - /var/lib/pterodactyl/volumes/YOUR-SERVER-ID:/server
+      # A folder that new mods come from: mount it and connect the folder /mods under Mods, Cloud
+      # - /path/to/mods:/mods:ro
+    # user: "988:988"       # whoever owns the server folder
+    environment:
+      ORIGIN: ""            # with a domain, its address such as https://beam.example.com
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  data:

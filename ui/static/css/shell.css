@@ -1,0 +1,544 @@
+/* Sidebar, header and the space for the pages */
+.shell {
+  min-height: 100dvh;
+  padding-left: var(--rail);
+  transition: padding-left 0.36s var(--soft);
+}
+
+.nav {
+  position: fixed;
+  z-index: 20;
+  inset: 0 auto 0 0;
+  width: var(--rail);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 12px;
+  background: var(--nav);
+  overflow: hidden;
+  transition: width 0.36s var(--soft);
+}
+
+.links {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.nav a,
+.nav button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 50px;
+  border-radius: calc(16px * var(--rounding));
+  color: var(--faint);
+  transition:
+    color 0.2s,
+    background 0.2s;
+  white-space: nowrap;
+  text-align: left;
+  flex: none;
+}
+
+.nav .i {
+  width: 22px;
+  height: 22px;
+  margin: 0 15px;
+}
+
+.nav span {
+  font-weight: 540;
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+
+.nav a:hover,
+.nav button:hover {
+  color: var(--ink);
+}
+
+.nav a:not([aria-current]):hover,
+.nav button:hover {
+  background: #ffffff0a;
+}
+
+.nav a[aria-current] {
+  color: var(--on-accent) !important;
+}
+
+.whoami[aria-current] {
+  background: var(--accent);
+}
+
+.nav .whoami[aria-current] .i {
+  color: var(--on-accent);
+}
+
+.nav .led {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: calc(16px * var(--rounding));
+  background: var(--accent);
+  transition:
+    transform 0.32s var(--soft),
+    width 0.32s var(--soft),
+    opacity 0.2s;
+}
+
+.navfold {
+  color: var(--dim) !important;
+}
+
+.navfoot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.nav .whoami {
+  height: 42px;
+  color: var(--dim);
+}
+
+.whoami .i {
+  color: var(--accent);
+}
+
+.whoami span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 12px;
+}
+
+.navout:hover {
+  color: var(--bad) !important;
+}
+
+.navmore,
+.topout,
+.nav a.phone-only {
+  display: none !important;
+}
+
+.shell.open {
+  padding-left: var(--open);
+}
+
+.shell.open .nav {
+  width: var(--open);
+}
+
+.shell.open .nav span {
+  opacity: 1;
+  transition: opacity 0.26s 0.1s;
+}
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px max(28px, calc((100% - 1480px) / 2 + 28px)) 12px;
+  background: linear-gradient(var(--bg) 72%, transparent);
+}
+
+.top b {
+  font-weight: 640;
+  font-stretch: 112%;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.word {
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.status {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mark);
+  flex: none;
+  transition: background 0.4s;
+  position: relative;
+}
+
+.status.on {
+  background: var(--accent);
+}
+
+.status.on::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: ping 3.6s ease-out infinite;
+}
+
+.status.mid {
+  background: var(--amber);
+  animation: blink 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes ping {
+  0% {
+    opacity: 0.55;
+  }
+
+  60%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes blink {
+  to {
+    opacity: 0.35;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: calc(18px * var(--rounding));
+  background: var(--panel);
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.chip .i {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.chip.lost {
+  color: var(--amber);
+  padding: 0 10px;
+}
+
+.chip.lost .i {
+  color: inherit;
+  animation: blink 1s infinite alternate;
+}
+
+main {
+  position: relative;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 4px 28px 26px;
+}
+
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.page.out {
+  position: absolute;
+  pointer-events: none;
+}
+
+.page > * {
+  transition: opacity 0.3s;
+}
+
+.page.dead > :not(.empty, .tabs, .always) {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Name of the server, opens the list of all servers */
+.server-switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  height: 40px;
+  margin-left: -10px;
+  padding: 0 10px;
+  border-radius: calc(14px * var(--rounding));
+  transition: background 0.2s;
+}
+
+button.server-switch:hover,
+.server-switch[aria-expanded='true'] {
+  background: var(--panel);
+}
+
+.server-switch .chev {
+  width: 17px;
+  height: 17px;
+  margin-left: -4px;
+  transform: none;
+}
+
+.server-switch[aria-expanded='true'] .chev {
+  transform: rotate(180deg);
+}
+
+.news {
+  color: var(--pale);
+  background: var(--ember);
+  transition: background 0.2s;
+}
+
+.news:hover {
+  background: color-mix(in srgb, var(--accent) 45%, var(--bg));
+}
+
+/* The project on GitHub */
+.project {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--faint);
+  font-size: 0.88rem;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+.project:hover {
+  color: var(--ink);
+}
+
+.project .i {
+  width: 17px;
+  height: 17px;
+}
+
+.login .project {
+  margin-top: 18px;
+}
+
+.login .warn {
+  z-index: 1;
+  max-width: 330px;
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+/* The choice of a language */
+.language {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: calc(12px * var(--rounding));
+  background: var(--field, var(--panel));
+  color: var(--dim);
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+
+.language:hover,
+.language[aria-expanded='true'] {
+  color: var(--ink);
+}
+
+.language .i {
+  width: 17px;
+  height: 17px;
+}
+
+.language .chev {
+  width: 14px;
+  height: 14px;
+  transform: none;
+  transition: transform 0.25s var(--soft);
+}
+
+.language[aria-expanded='true'] .chev {
+  transform: rotate(180deg);
+}
+
+.language.corner {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  right: calc(16px + env(safe-area-inset-right));
+  z-index: 2;
+}
+
+.ib.corner {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  left: calc(16px + env(safe-area-inset-left));
+  z-index: 2;
+}
+
+/* Sign-in */
+.login {
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  padding: 24px;
+  overflow: hidden;
+}
+
+.logindial {
+  position: relative;
+  width: min(300px, 70vw);
+  aspect-ratio: 1;
+  margin-bottom: -70px;
+}
+
+.logindial i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 50%;
+  margin-left: -1.5px;
+  transform-origin: 50% 0;
+  transform: rotate(calc(var(--angle) + 180deg));
+}
+
+.logindial i::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  height: 13px;
+  border-radius: calc(2px * var(--rounding));
+  background: var(--mark);
+  animation: tick 0.5s var(--soft) backwards;
+  animation-delay: calc(var(--n) * 16ms);
+}
+
+.logindial i:nth-child(5n + 1)::after {
+  height: 22px;
+  background: #77737b;
+}
+
+.logindial i.hot::after {
+  background: var(--accent);
+}
+
+@keyframes tick {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.logindial b {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 6px;
+  height: 42%;
+  margin-left: -3px;
+  border-radius: calc(4px * var(--rounding));
+  background: linear-gradient(var(--accent) 62%, transparent);
+  transform-origin: 50% 100%;
+  transform: rotate(-120deg);
+  transition: transform 1.1s var(--soft);
+}
+
+/* Every state only names where the needle belongs. It moves there from wherever it is. */
+.login:valid .logindial b {
+  transform: rotate(-92deg);
+}
+
+.login.busy .logindial b {
+  transform: rotate(-10deg);
+  transition: transform 2.4s cubic-bezier(0.2, 0.5, 0.3, 1);
+}
+
+.login.won .logindial b {
+  transform: rotate(120deg);
+  transition: transform 0.85s cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+.loginbox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(330px, 100%);
+  z-index: 1;
+}
+
+.loginbox .row {
+  padding: 2px 8px;
+  color: var(--dim);
+}
+
+.loginbox .field {
+  background: var(--panel);
+  min-height: 56px;
+  border-radius: calc(18px * var(--rounding));
+}
+
+.loginbox .ib {
+  background: none;
+}
+
+.ignite,
+.engine {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, var(--track), var(--panel) 70%);
+  box-shadow:
+    0 0 0 1px var(--track),
+    0 10px 30px #000a;
+  transition:
+    box-shadow 0.4s,
+    transform 0.25s var(--soft),
+    color 0.3s;
+}
+
+.ignite {
+  width: 76px;
+  height: 76px;
+  margin: 14px auto 0;
+  color: var(--accent);
+}
+
+.ignite .i {
+  width: 30px;
+  height: 30px;
+}
+
+.ignite:not(:disabled):hover,
+.engine:not(:disabled):hover {
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 0 36px var(--glow);
+}
+
+.ignite:active {
+  transform: scale(0.96);
+}
+
+.login.busy .ignite {
+  opacity: 1;
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 46px var(--glow);
+}

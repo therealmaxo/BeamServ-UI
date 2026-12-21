@@ -1,0 +1,644 @@
+/* Small screens and less motion. Comes last, as it changes the other files. */
+@media (max-width: 1080px) and (min-width: 821px) {
+  .bar {
+    flex-wrap: wrap;
+  }
+
+  .sum {
+    display: none;
+  }
+}
+
+@media (max-width: 820px) {
+  .shell,
+  .shell.open {
+    padding: 0;
+  }
+
+  .shell::after {
+    content: '';
+    position: fixed;
+    z-index: 15;
+    inset: auto 0 0;
+    height: calc(96px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--bg) 62%);
+    pointer-events: none;
+  }
+
+  /* The bar at the bottom: one row, raised it shows both */
+  .nav,
+  .shell.open .nav {
+    --row: 60px;
+    inset: auto 10px calc(10px + env(safe-area-inset-bottom));
+    width: auto;
+    display: block;
+    padding: 4px;
+    background: var(--panel);
+    border-radius: calc(22px * var(--rounding));
+  }
+
+  .links {
+    display: grid;
+    grid-template-columns: repeat(var(--count), 1fr);
+    gap: 0;
+  }
+
+  .nav .navfold,
+  .nav .navfoot {
+    display: none;
+  }
+
+  .nav:has(.navmore) {
+    clip-path: inset(var(--row) 0 0 round calc(22px * var(--rounding)));
+    transition: clip-path 0.32s var(--soft);
+  }
+
+  .nav:has(.navmore) .links {
+    grid-template-rows: var(--row) var(--row);
+  }
+
+  .raised .nav:has(.navmore) {
+    clip-path: inset(0 round calc(22px * var(--rounding)));
+  }
+
+  .nav a,
+  .nav button.navmore {
+    grid-row: 2;
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    height: var(--row);
+    border-radius: calc(18px * var(--rounding));
+  }
+
+  .nav a:hover,
+  .nav button:hover {
+    background: none !important;
+  }
+
+  .nav a.rest {
+    grid-row: 1;
+    visibility: hidden;
+    transition:
+      visibility 0.32s,
+      color 0.2s;
+  }
+
+  .raised .nav a.rest {
+    visibility: visible;
+  }
+
+  .nav:not(:has(.navmore)) a {
+    grid-row: 1;
+  }
+
+  .nav .i {
+    margin: 0;
+    width: 21px;
+    height: 21px;
+  }
+
+  .nav span,
+  .shell.open .nav span {
+    opacity: 1;
+    font-size: 0.7rem;
+    line-height: 1;
+    transition: none;
+  }
+
+  .nav .led {
+    border-radius: calc(18px * var(--rounding));
+  }
+
+  .navmore[aria-expanded='true'] {
+    color: var(--ink);
+  }
+
+  .top {
+    padding: 10px 16px 8px;
+    gap: 9px;
+  }
+
+  .top .ib {
+    width: 36px;
+    height: 36px;
+    border-radius: calc(12px * var(--rounding));
+  }
+
+  .topout {
+    display: inline-grid !important;
+  }
+
+  .nav a.phone-only {
+    display: flex !important;
+  }
+
+  .choice {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 3px 0;
+    min-height: 52px;
+  }
+
+  .choice .segment button {
+    padding: 0 7px;
+    min-width: 42px;
+    font-size: 0.94rem;
+  }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 9px;
+  }
+
+  .swatch {
+    width: auto;
+    height: 40px;
+  }
+
+  .lines {
+    height: calc(100dvh - 310px);
+  }
+
+  .brand {
+    font-size: 1.8rem;
+  }
+
+  main {
+    padding: 2px 14px calc(84px + env(safe-area-inset-bottom));
+  }
+
+  .page {
+    gap: 12px;
+  }
+
+  .panel {
+    padding: 10px 14px 14px;
+    border-radius: calc(18px * var(--rounding));
+  }
+
+  .duo,
+  .trio {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .tabs {
+    align-self: stretch;
+    border-radius: calc(16px * var(--rounding));
+  }
+
+  .tabs button {
+    flex: 1 1 auto;
+    padding: 0 7px;
+    height: 42px;
+  }
+
+  .page .tabs:has(button:nth-of-type(3)) button span {
+    display: none;
+  }
+
+  .page .tabs button[aria-selected='true'] span {
+    display: inline !important;
+  }
+
+  .pages {
+    margin-top: 8px;
+  }
+
+  .page > .pages {
+    margin-top: -4px;
+  }
+
+  .cluster {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 0;
+  }
+
+  .center {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    max-width: 262px;
+  }
+
+  div.side {
+    max-width: 128px;
+    margin-top: -10px;
+    justify-self: center !important;
+  }
+
+  .side .big {
+    font-size: 1.4rem;
+  }
+
+  .side .read .i {
+    display: none;
+  }
+
+  .side small {
+    font-size: 0.74rem;
+  }
+
+  .engine {
+    width: 88px;
+    height: 88px;
+  }
+
+  .engine .i {
+    width: 34px;
+    height: 34px;
+  }
+
+  .state {
+    margin-top: 8px;
+  }
+
+  .facts {
+    gap: 6px;
+  }
+
+  .facts .chip {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 0.84rem;
+    gap: 6px;
+  }
+
+  .page > section > .empty {
+    padding: 22px 0;
+  }
+
+  .controls {
+    gap: 8px;
+  }
+
+  .controls .ib.big {
+    width: 48px;
+    height: 48px;
+    border-radius: calc(16px * var(--rounding));
+  }
+
+  .controls .ib.big .i {
+    width: 21px;
+    height: 21px;
+  }
+
+  .controls .field {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    border-radius: calc(16px * var(--rounding));
+    padding: 0 5px 0 12px;
+    gap: 8px;
+    font-size: 0.95rem;
+  }
+
+  .controls .field input {
+    height: 48px;
+  }
+
+  .crew {
+    gap: 8px;
+  }
+
+  .bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .page > .bar > .space,
+  .sum {
+    display: none;
+  }
+
+  .find {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 120px;
+  }
+
+  [data-page='mods'] .bar {
+    justify-content: space-between;
+  }
+
+  [data-page='mods'] .find {
+    order: -2;
+  }
+
+  [data-page='mods'] .cta {
+    order: -1;
+    flex: none;
+  }
+
+  [data-page='mods'] .segment {
+    margin-right: auto;
+  }
+
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .card b {
+    font-size: 0.84rem;
+  }
+
+  .card small {
+    font-size: 0.76rem;
+  }
+
+  .pic {
+    border-radius: calc(13px * var(--rounding));
+    margin-bottom: 5px;
+  }
+
+  .card .get {
+    display: none;
+  }
+
+  .gate {
+    order: -1;
+    flex: 1 1 100%;
+    gap: 12px;
+    padding-left: 14px;
+  }
+
+  .gate .field {
+    flex: 1;
+    width: auto;
+  }
+
+  /* only the explanation, no name */
+  .gate .lbl {
+    flex: none;
+    font-size: 0;
+  }
+
+  .people {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .opts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 20px;
+  }
+
+  .opts > .row:not(.slide) {
+    grid-column: 1 / -1;
+  }
+
+  .opts .slide {
+    font-size: 0.88rem;
+    min-height: 54px;
+    gap: 0 6px;
+  }
+
+  .opts .slide > .i {
+    display: none;
+  }
+
+  .opts .slide {
+    grid-template-columns: 1fr auto;
+  }
+
+  .opts.tight {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .opts.tight .row {
+    min-height: 46px;
+  }
+
+  .nav:has(a.rest[aria-current]) .navmore {
+    color: var(--on-accent);
+  }
+
+  .raised .nav .navmore {
+    color: var(--ink) !important;
+  }
+
+  .opts.two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lead {
+    gap: 8px;
+  }
+
+  .lead > .row {
+    gap: 10px;
+  }
+
+  .lead .lbl {
+    line-height: 1.25;
+  }
+
+  [data-page='sky'] .lead > .row > .i {
+    display: none;
+  }
+
+  .lead .segment button {
+    min-width: 36px;
+    padding: 0 8px;
+  }
+
+  .sky {
+    margin: 0;
+    border-radius: calc(20px * var(--rounding));
+    height: clamp(180px, 27vh, 250px);
+  }
+
+  .glass {
+    width: 42px;
+    height: 42px;
+  }
+
+  .skytop {
+    inset: 12px 12px auto 16px;
+  }
+
+  .moods {
+    bottom: 10px;
+    gap: 6px;
+  }
+
+  .pills {
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+
+  .pill {
+    font-size: 0.88rem;
+    padding: 0 11px;
+    gap: 8px;
+    min-height: 42px;
+  }
+
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tiles.small {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .side-field {
+    max-width: none;
+  }
+
+  .maps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .map {
+    height: 80px;
+    border-radius: calc(13px * var(--rounding));
+  }
+
+  .map b {
+    font-size: 0.76rem;
+    padding: 18px 9px 6px;
+  }
+
+  .map > .i {
+    width: 26px;
+    height: 26px;
+  }
+
+  .tick {
+    width: 20px;
+    height: 20px;
+    right: 6px;
+    top: 6px;
+  }
+
+  [data-page='accounts'] .bar .hint {
+    flex-basis: 100%;
+  }
+
+  [data-page='accounts'] .cta {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .entry {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 0 12px;
+    height: 50px;
+    align-content: center;
+    font-size: 0.88rem;
+  }
+
+  .entry b {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .entry time {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 0.78rem;
+  }
+
+  .entry span {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    color: var(--dim);
+  }
+
+  .entry small {
+    display: none;
+  }
+
+  .sheet {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 88dvh;
+    border-radius: calc(26px * var(--rounding)) calc(26px * var(--rounding)) 0 0;
+  }
+
+  .sheetbody {
+    padding: 30px 18px 18px;
+  }
+
+  .sheetfoot {
+    padding: 10px 18px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .hero {
+    height: 180px;
+  }
+
+  .grab {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 70px;
+    top: 0;
+    height: 30px;
+    touch-action: none;
+  }
+
+  .grab::after {
+    content: '';
+    position: absolute;
+    left: calc(50% + 35px);
+    top: 10px;
+    width: 42px;
+    height: 5px;
+    margin-left: -21px;
+    border-radius: calc(3px * var(--rounding));
+    background: var(--mark);
+  }
+
+  .tray {
+    left: 10px;
+    right: 10px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    width: auto;
+  }
+
+  #toasts {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 360px) {
+  .segment button {
+    min-width: 34px;
+    padding: 0 6px;
+  }
+
+  .nav span {
+    font-size: 0.64rem !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+[data-motion='none'] :is(*, ::before, ::after) {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+[data-motion='calm'] :is(.status, .engine, .login b, .logindial i, .mate .load, .chip .i, .glass .i),
+[data-motion='calm'] :is(.status, .logindial i)::after {
+  animation: none !important;
+}

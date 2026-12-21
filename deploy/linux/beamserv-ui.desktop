@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=BeamServ-UI
+Comment=Manage BeamNG servers
+Comment[de]=BeamNG-Server verwalten
+Exec=beamserv-ui-app
+Icon=beamserv-ui
+Categories=Game;Network;
+Keywords=BeamNG;BeamMP;Server;
+StartupWMClass=beamserv-ui

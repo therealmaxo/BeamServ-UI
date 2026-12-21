@@ -1,0 +1,64 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version: stable }
+      - name: Formatting
+        if: runner.os == 'Linux'
+        run: |
+          test -z "$(gofmt -l . | tee /dev/stderr)"
+          npx --yes prettier@3 --check "ui/**/*.{js,mjs,css,json}" "cmd/**/*.js" "playground/page/*.{js,css,html}"
+      - run: go vet ./...
+      - run: go test ./...
+      - name: Translations and icons
+        run: node ui/check.mjs
+      - name: Known vulnerabilities
+        if: runner.os == 'Linux'
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - name: Starts and shows the setup
+        run: |
+          go build -o beamserv-ui.exe ./cmd/beamserv-ui
+          ./beamserv-ui.exe --data smoke --listen 127.0.0.1:3010 &
+          for _ in $(seq 20); do sleep 1; curl -fs http://127.0.0.1:3010/api/hello && break; done
+          curl -fs http://127.0.0.1:3010/api/hello | grep '"setup":true'
+      - name: The app opens its window
+        continue-on-error: ${{ runner.os == 'Windows' }} # the machines of GitHub do not always have a desktop
+        run: |
+          go build -o beamserv-ui-app.exe ./cmd/beamserv-ui-app
+          if [ "$RUNNER_OS" = Linux ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq libwebkit2gtk-4.1-0 xvfb
+            log=$HOME/.local/share/beamserv-ui/app.log
+            xvfb-run -a ./beamserv-ui-app.exe &
+          else
+            log=$LOCALAPPDATA/BeamServ-UI/app.log
+            ./beamserv-ui-app.exe &
+          fi
+          for _ in $(seq 60); do sleep 1; grep -q 'first page is open' "$log" && exit 0; done
+          cat "$log"
+          exit 1
+      - name: The app for Android can be built
+        if: runner.os == 'Linux'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null
+          android/build.sh 0.0.1 test.apk
+      - name: Installer syntax
+        if: runner.os == 'Linux'
+        run: shellcheck -s sh install.sh deploy/build.sh android/build.sh
+      - name: Installer syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\install.ps1", [ref]$null, [ref]$errors)
+          if ($errors) { $errors; exit 1 }
