@@ -17,7 +17,7 @@ jobs:
           [ -n "$ANDROID_KEYSTORE" ] || exit 0
           echo "$ANDROID_KEYSTORE" | base64 -d > "$RUNNER_TEMP/android.keystore"
           echo "KEYSTORE=$RUNNER_TEMP/android.keystore" >> "$GITHUB_ENV"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null
       - name: NSIS for the installer for Windows
         run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis
       - name: Build

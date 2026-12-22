@@ -50,7 +50,8 @@ jobs:
       - name: The app for Android can be built
         if: runner.os == 'Linux'
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null
+          # yes ends with an error once the SDK manager stops reading, because the runner ignores SIGPIPE
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null
           android/build.sh 0.0.1 test.apk
       - name: Installer syntax
         if: runner.os == 'Linux'
