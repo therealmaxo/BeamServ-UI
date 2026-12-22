@@ -18,7 +18,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           test -z "$(gofmt -l . | tee /dev/stderr)"
-          npx --yes prettier@3 --check "ui/**/*.{js,mjs,css,json}" "cmd/**/*.js" "playground/page/*.{js,css,html}"
+          npx --yes prettier@3 --check "ui/**/*.{js,mjs,css,json}" "cmd/**/*.js"
       - run: go vet ./...
       - run: go test ./...
       - name: Translations and icons

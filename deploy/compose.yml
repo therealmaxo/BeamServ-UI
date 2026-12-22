@@ -10,8 +10,8 @@ services:
       - "30814:30814/udp"   # every further server needs its port here as well
     volumes:
       - data:/data
-      # An existing Pterodactyl server: mount its folder and enter /server during the setup
-      # - /var/lib/pterodactyl/volumes/YOUR-SERVER-ID:/server
+      # An existing Pterodactyl server: mount its folder under the same path, then the setup finds it
+      # - /var/lib/pterodactyl/volumes/SERVER-ID:/var/lib/pterodactyl/volumes/SERVER-ID
       # A folder that new mods come from: mount it and connect the folder /mods under Mods, Cloud
       # - /path/to/mods:/mods:ro
     # user: "988:988"       # whoever owns the server folder
