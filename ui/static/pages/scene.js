@@ -72,17 +72,24 @@ export function skyScene(onhour, ontint) {
   if (!calm) request = requestAnimationFrame(loop);
 
   // Browsers clear a canvas when its size changes, so it has to be painted again at once.
-  const onSize = new ResizeObserver(() => {
-    if (!canvas.clientWidth) return;
-    const density = Math.min(2, devicePixelRatio || 1);
-    landscape.width = canvas.clientWidth;
-    landscape.height = canvas.clientHeight;
-    canvas.width = Math.round(landscape.width * density);
-    canvas.height = Math.round(landscape.height * density);
-    context.setTransform(density, 0, 0, density, 0, 0);
+  const onSize = new ResizeObserver(([{ contentRect, devicePixelContentBoxSize }]) => {
+    const { width, height } = contentRect;
+    if (!width) return;
+    const scale = devicePixelRatio || 1;
+    const [exact] = devicePixelContentBoxSize || [];
+    const fewer = Math.min(1, 2 / scale); // no more than two pixels per point
+    canvas.width = Math.round((exact?.inlineSize || width * scale) * fewer);
+    canvas.height = Math.round((exact?.blockSize || height * scale) * fewer);
+    // The picture fills the pixels exactly. A part of one would show as a line at the edge.
+    Object.assign(landscape, { width, height });
+    context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     paint(lastFrame);
   });
-  onSize.observe(canvas);
+  try {
+    onSize.observe(canvas, { box: 'device-pixel-content-box' }); // also when the window moves to another screen
+  } catch {
+    onSize.observe(canvas); // Safari
+  }
 
   function goTo(hour) {
     wanted.hour = around(hour);

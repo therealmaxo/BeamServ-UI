@@ -3,7 +3,7 @@ import { h, icon, text } from '../lib/dom.js';
 import { t } from '../lib/i18n.js';
 import { searchField } from '../lib/inputs.js';
 import { allMaps } from '../lib/maps.js';
-import { anim } from '../lib/motion.js';
+import { anim, wait } from '../lib/motion.js';
 import { pager } from '../lib/pager.js';
 import { empty } from '../lib/parts.js';
 import { live } from '../lib/state.js';
@@ -15,7 +15,10 @@ const FILTERS = {
   mods: map => map.isMod,
 };
 
-export const chooseMap = map =>
+const REST = 2500; // ms until another map can be chosen
+const LONGEST_WAIT = 6000; // ms until the game tells that it has the new one
+
+const chooseMap = map =>
   command(
     'setcfg',
     ['Map', `/levels/${map.id}/info.json`],
@@ -30,6 +33,7 @@ export default {
   mount(root) {
     let filter = 'all';
     let wanted = '';
+    let resting = false; // a map was just chosen
     const filters = segment(
       [
         { value: 'all', icon: 'layout-dashboard', label: t('All') },
@@ -60,6 +64,39 @@ export default {
     );
 
     const tiles = h('div.maps', { 'data-own-motion': true });
+
+    // The tiles stay while the maps change, so a click has to look at how things are now.
+    const find = id => allMaps().find(map => map.id === id);
+    async function choose(id, tile) {
+      const map = find(id);
+      if (resting || !map || map.chosen) return;
+      resting = true;
+      tiles.classList.add('resting');
+      tile.classList.add('next');
+      anim(tile.querySelector('.fill'), [{ transform: 'scaleX(0)' }, { transform: 'none' }], REST, 'linear');
+      const began = performance.now();
+      if (await chooseMap(map)) {
+        await wait(REST - (performance.now() - began));
+        while (!find(id)?.chosen && performance.now() - began < LONGEST_WAIT) await wait(150);
+      }
+      resting = false;
+      tiles.classList.remove('resting');
+      tile.classList.remove('next');
+    }
+    const makeTile = map =>
+      h(
+        'button.map',
+        {
+          type: 'button',
+          style: map.picture ? { 'background-image': `url("${map.picture}")` } : {},
+          onclick: event => choose(map.id, event.currentTarget),
+        },
+        !map.picture && icon('mountain'),
+        h('b', {}, map.name),
+        h('i.tick', {}, icon('check')),
+        h('i.fill'),
+      );
+
     const nothing = empty('map', t('Nothing found'));
     const pages = pager(tiles, { key: map => map.id, make: makeTile, patch: showTile });
     root.append(now, h('section.bar', {}, filters, search), tiles, pages.nav, nothing);
@@ -98,18 +135,5 @@ export default {
     };
   },
 };
-
-const makeTile = map =>
-  h(
-    'button.map',
-    {
-      type: 'button',
-      style: map.picture ? { 'background-image': `url("${map.picture}")` } : {},
-      onclick: () => map.chosen || chooseMap(map),
-    },
-    !map.picture && icon('mountain'),
-    h('b', {}, map.name),
-    h('i.tick', {}, icon('check')),
-  );
 
 const showTile = (tile, map) => tile.setAttribute('aria-pressed', String(map.chosen));

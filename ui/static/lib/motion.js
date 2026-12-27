@@ -64,6 +64,29 @@ export function still(el) {
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('still')));
 }
 
+const TURN = 1400; // ms
+
+// Turns an icon until the work is done. The last turn always ends where it began.
+export async function turnDuring(el, work) {
+  if (calm) return work;
+  const turn = el.animate([{ transform: 'none' }, { transform: 'rotate(1turn)' }], {
+    duration: TURN,
+    iterations: Infinity,
+  });
+  try {
+    return await work;
+  } finally {
+    const part = turn.effect.getComputedTiming().progress || 0;
+    turn.cancel();
+    const rest = part > 0.65 ? 2 - part : 1 - part; // enough room to slow down
+    // Twice as long as at full speed, so it goes on at the speed it had
+    el.animate([{ transform: `rotate(${part}turn)` }, { transform: `rotate(${part + rest}turn)` }], {
+      duration: rest * TURN * 2,
+      easing: 'cubic-bezier(.33, .667, .667, 1)',
+    });
+  }
+}
+
 export function setIcon(holder, name) {
   const old = holder.querySelector('svg.i');
   if (!old || old.dataset.name === name) return;

@@ -445,11 +445,22 @@
   cursor: grab;
   touch-action: pan-y;
   --t: 22px;
-  background:
-    linear-gradient(var(--accent), var(--accent)) 0 50% / calc(var(--t) / 2 + (100% - var(--t)) * var(--f))
-      5px no-repeat,
-    linear-gradient(var(--track), var(--track)) 0 50% / 100% 5px no-repeat;
+  --rail: linear-gradient(var(--accent), var(--accent)) 0 / calc(var(--t) / 2 + (100% - var(--t)) * var(--f))
+    no-repeat var(--track);
+  background: none;
   border-radius: calc(4px * var(--rounding));
+}
+
+.slide input::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--rail);
+}
+
+.slide input::-moz-range-track {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--rail);
 }
 
 .slide input:active {
@@ -463,8 +474,10 @@
 
 .slide input::-webkit-slider-thumb {
   -webkit-appearance: none;
+  box-sizing: border-box;
   width: 22px;
   height: 22px;
+  margin-top: -8.5px; /* centred on the rail */
   border-radius: 50%;
   background: #fff;
   border: 6px solid var(--accent);
@@ -1121,8 +1134,4 @@ h2 > .info-button {
 
 .overline {
   margin: 10px 4px -2px;
-}
-
-.wide.busy .i {
-  animation: turn 1.4s linear infinite;
 }

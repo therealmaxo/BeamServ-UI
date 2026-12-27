@@ -136,11 +136,10 @@ function showForm(kind, source) {
         onsubmit: async event => {
           event.preventDefault();
           save.disabled = true;
-          save.classList.add('busy');
           const input = { id: source?.id || 0, kind: kind.id, name: name.value, enabled, settings: values() };
-          const saved = await post(ofServer('sources'), input, source ? t('Saved') : t('Connected'));
+          const saving = post(ofServer('sources'), input, source ? t('Saved') : t('Connected'));
+          const saved = await turnDuring(save.querySelector('.i'), saving);
           save.disabled = false;
-          save.classList.remove('busy');
           if (saved) showSources();
         },
       },

@@ -3,7 +3,7 @@ import { hold, iconButton } from '../lib/buttons.js';
 import { h, text } from '../lib/dom.js';
 import { decimal, t } from '../lib/i18n.js';
 import { slider, toggle } from '../lib/inputs.js';
-import { setIcon } from '../lib/motion.js';
+import { setIcon, turnDuring } from '../lib/motion.js';
 import { can, live } from '../lib/state.js';
 import { segment, tabs } from '../lib/tabs.js';
 import { skyScene } from './scene.js';
@@ -285,14 +285,19 @@ export default {
     resetAll.hidden = !right;
     run.disabled = !right;
 
+    let busy = false; // with one of the moods
+    const sendAll = async values => {
+      for (const [key, value] of Object.entries(values)) if (!(await send(key, value))) return;
+    };
     const moods = MOODS.map(([symbol, name, values]) => {
       const button = iconButton(
         symbol,
         name,
         async () => {
-          button.classList.add('busy');
-          for (const [key, value] of Object.entries(values)) if (!(await send(key, value))) break;
-          button.classList.remove('busy');
+          if (busy) return;
+          busy = true;
+          await turnDuring(button.querySelector('.i'), sendAll(values));
+          busy = false;
         },
         'glass',
       );

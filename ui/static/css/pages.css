@@ -992,10 +992,6 @@ div.side:last-child {
   color: var(--on-accent);
 }
 
-.glass.busy .i {
-  animation: turn 1.4s linear infinite;
-}
-
 .moods {
   position: absolute;
   left: 0;
@@ -1086,7 +1082,8 @@ div.side:last-child {
   place-items: center;
   transition:
     background-color 0.2s,
-    box-shadow 0.25s;
+    box-shadow 0.25s,
+    opacity 0.25s;
 }
 
 /* The map that runs now */
@@ -1196,6 +1193,29 @@ div.side:last-child {
   width: 14px;
   height: 14px;
   stroke-width: 3;
+}
+
+.map .fill {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--accent);
+  transform-origin: left;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.map.next .fill {
+  opacity: 1;
+}
+
+/* A map was just chosen, the others have to wait a moment */
+.resting .map {
+  cursor: default;
+}
+
+.resting .map:not(.next) {
+  opacity: 0.45;
 }
 
 .map[aria-pressed='true'] .tick {
