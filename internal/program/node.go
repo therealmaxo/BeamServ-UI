@@ -49,7 +49,7 @@ func RunNode(ctx context.Context, o Options) (again bool, err error) {
 		return false, err
 	}
 	defer manager.Close()
-	updates := update.NewChecker(update.Program{Name: o.Name, Version: o.Version}, o.DataDir, db, outbox, manager, restart)
+	updates := update.NewChecker(update.Program{Name: o.Name, Version: o.Version, DataDir: o.DataDir}, db, outbox, manager, restart)
 
 	slog.Info("The service of BeamServ-UI is running", "version", o.Version, "address", settings.Listen)
 	if o.Ready != nil {

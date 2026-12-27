@@ -25,6 +25,11 @@
     pointer-events: none;
   }
 
+  /* The name of the server needs the room */
+  .news span {
+    display: none;
+  }
+
   /* The bar at the bottom: one row, raised it shows both */
   .nav,
   .shell.open .nav {
@@ -637,7 +642,8 @@
   transition-duration: 0.01ms !important;
 }
 
-[data-motion='calm'] :is(.status, .engine, .login b, .logindial i, .mate .load, .chip .i, .glass .i),
-[data-motion='calm'] :is(.status, .logindial i)::after {
+[data-motion='calm']
+  :is(.status, .engine, .login b, .logindial i, .mate .load, .chip .i, .glass .i, .updatedial *),
+[data-motion='calm'] :is(.status, .logindial i, .updatebar i)::after {
   animation: none !important;
 }

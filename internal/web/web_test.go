@@ -71,7 +71,7 @@ func newTestSiteWith(t *testing.T, dir string, list ...config.Server) *testSite 
 		t.Fatal(err)
 	}
 	accounts := auth.New(db, func(string) {})
-	updates := update.NewChecker(update.Program{Version: "1.0.0"}, data, db, center, manager, func() {})
+	updates := update.NewChecker(update.Program{Version: "1.0.0", DataDir: data}, db, center, manager, func() {})
 	site, err := New(settings, db, accounts, manager, center, updates, node.Start(t.Context(), settings, db, center))
 	if err != nil {
 		t.Fatal(err)

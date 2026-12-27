@@ -54,6 +54,8 @@ Logs on Linux: `journalctl -u beamserv-ui`. Forgot your password: `sudo -u beams
 
 An update from the website keeps the previous program as `beamserv-ui.old`. To go back, stop BeamServ-UI and rename it.
 
+In Docker, an update from the website lies in the folder `program` of the volume `data` and starts from there as long as it is newer than the image. To go back to the version of the image, delete that folder and restart the container.
+
 ## Environment variables
 
 They take precedence over `config.json`.

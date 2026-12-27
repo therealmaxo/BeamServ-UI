@@ -14,6 +14,7 @@ import (
 	"github.com/therealmaxo/BeamServ-UI/internal/config"
 	"github.com/therealmaxo/BeamServ-UI/internal/game"
 	"github.com/therealmaxo/BeamServ-UI/internal/node"
+	"github.com/therealmaxo/BeamServ-UI/internal/update"
 )
 
 // Game servers on other machines: requests about them go to the node there.
@@ -255,6 +256,24 @@ func (s *Site) removeNode(r *request) (any, error) {
 	return nil, nil
 }
 
+// updateView is what somebody needs who waits for an update.
+type updateView struct {
+	Version  string       `json:"version"` // of the program that answers
+	Progress update.State `json:"progress"`
+}
+
+func (s *Site) showNodeUpdate(r *request) (any, error) {
+	n := s.nodes.Get(r.PathValue("id"))
+	if n == nil {
+		return nil, errNotFound
+	}
+	var now updateView
+	if err := n.Ask(r.Context(), http.MethodGet, "/node/update", nil, &now); err != nil {
+		return nil, elsewhere(err)
+	}
+	return now, nil
+}
+
 func (s *Site) updateNode(r *request) (any, error) {
 	n := s.nodes.Get(r.PathValue("id"))
 	if n == nil {
@@ -270,7 +289,7 @@ func (s *Site) updateNode(r *request) (any, error) {
 // UpdateNodes asks all machines to update as soon as nobody plays there.
 func UpdateNodes(ctx context.Context, m *node.Manager) {
 	for _, n := range m.All() {
-		if n.Info().Online {
+		if i := n.Info(); i.Online || i.Foreign {
 			n.Ask(ctx, http.MethodPost, "/node/update", map[string]bool{"Quiet": true}, nil)
 		}
 	}

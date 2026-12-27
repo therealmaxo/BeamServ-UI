@@ -19,6 +19,7 @@ import server from '../pages/server.js';
 import sky from '../pages/sky.js';
 import stats from '../pages/stats.js';
 import { createTray } from '../pages/uploads.js';
+import { offerUpdate } from '../pages/website.js';
 import { connect } from './connection.js';
 import { navigation } from './navigation.js';
 import { createSearch } from './search.js';
@@ -47,7 +48,7 @@ export function showShell(root, { onswitch, onadd, onsignout }) {
   const offline = h('div.chip.lost', { hidden: true, 'data-tip': t('Connection lost') }, icon('wifi-off'));
   const news = h(
     'button.chip.news',
-    { type: 'button', hidden: !me.update, onclick: () => open('server', 'website') },
+    { type: 'button', hidden: !me.update, onclick: () => offerUpdate() },
     icon('circle-arrow-up'),
     h('span', {}, t('Version {x}', { x: me.update })),
   );

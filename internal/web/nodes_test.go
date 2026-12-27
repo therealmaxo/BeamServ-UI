@@ -72,7 +72,7 @@ func (m *machine) start(address string) {
 	m.outbox = node.NewOutbox()
 	m.servers, err = servers.Start(context.Background(), settings, m.db, m.outbox)
 	must(err)
-	updates := update.NewChecker(update.Program{Version: "1.0.0"}, m.data, m.db, m.outbox, m.servers, func() {})
+	updates := update.NewChecker(update.Program{Version: "1.0.0", DataDir: m.data}, m.db, m.outbox, m.servers, func() {})
 	listener, err := net.Listen("tcp", address)
 	must(err)
 	m.address = listener.Addr().String()
@@ -187,6 +187,13 @@ func TestOtherMachine(t *testing.T) {
 	// Removing
 	var nodes []node.Info
 	json.Unmarshal([]byte(boss.expect(200, "GET", "/api/nodes", nil)), &nodes)
+	if now := boss.expect(200, "GET", "/api/nodes/"+nodes[0].ID+"/update", nil); !strings.Contains(now, `"version":"1.0.0"`) {
+		t.Error("the state of an update there:", now)
+	}
+	for _, method := range []string{"GET", "POST"} {
+		guest.expect(403, method, "/api/nodes/"+nodes[0].ID+"/update", nil)
+	}
+	guest.expect(403, "GET", "/api/update", nil)
 	guest.expect(403, "DELETE", "/api/nodes/"+nodes[0].ID, nil)
 	boss.expect(200, "DELETE", "/api/servers/far", nil)
 	if m.servers.Get("far") != nil || strings.Contains(boss.expect(200, "GET", "/api/servers", nil), "far") {

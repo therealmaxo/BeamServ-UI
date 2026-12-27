@@ -1,10 +1,8 @@
 package web
 
 import (
-	"context"
 	"errors"
 	"slices"
-	"time"
 
 	"github.com/therealmaxo/BeamServ-UI/internal/form"
 	"github.com/therealmaxo/BeamServ-UI/internal/i18n"
@@ -97,13 +95,13 @@ func (s *Site) checkUpdate(r *request) (any, error) {
 	return s.updates.Status(), nil
 }
 
+func (s *Site) showUpdate(r *request) (any, error) { return s.updates.Status(), nil }
+
 func (s *Site) installUpdate(r *request) (any, error) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Minute)
-	defer cancel()
-	s.audit(r.user.Name, "Update started", s.updates.Status().Latest, true)
-	if err := s.updates.Install(ctx); err != nil {
+	if err := s.updates.Start(); err != nil {
 		return nil, refusal{502, err.Error()}
 	}
+	s.audit(r.user.Name, "Update started", s.updates.Status().Latest, true)
 	return nil, nil
 }
 

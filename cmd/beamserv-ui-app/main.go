@@ -9,11 +9,10 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/therealmaxo/BeamServ-UI/internal/update"
 )
-
-const name = "beamserv-ui-app"
 
 var version = "dev" // set by the build
 
@@ -43,15 +42,10 @@ func run() error {
 	a := &app{places: loadPlaces(filepath.Join(folder, "places.json")), host: newHost(filepath.Join(folder, "data")), updates: updates{from: update.GitHub}, folder: folder}
 	a.zoom.Store(math.Float64bits(loadZoom(folder)))
 	defer a.host.stop()
-	address, err := a.serve()
-	if err != nil {
+	if err := a.serve(); err != nil {
 		return err
 	}
-	visit := 0
-	choose := func() {
-		visit++ // a new address, as otherwise nothing happens if this page is open already
-		a.window.navigate(fmt.Sprintf("%s?%d#choose", address, visit))
-	}
+	choose := func() { a.showFirst("choose") }
 	w, err := newWindow(folder, events{
 		start:    choose,
 		open:     openOutside,
@@ -68,12 +62,13 @@ func run() error {
 	a.window = w
 	w.setZoom(a.zoomNow())
 	a.host.restart = func() {
+		time.Sleep(timeToSee)
 		if err := startAgain(); err != nil {
 			slog.Error("starting the new version", "error", err)
 		}
 	}
 	go a.lookForUpdates()
-	w.navigate(address)
+	w.navigate(a.first)
 	w.run()
 	return nil
 }

@@ -46,7 +46,7 @@ func (h *host) start() (string, error) {
 	run := &hosting{ended: make(chan struct{})}
 	go func() {
 		again, err := program.Run(ctx, program.Options{
-			Name: name, Version: version, DataDir: h.dataDir,
+			Name: self.Name, Version: self.Version, DataDir: h.dataDir,
 			Ready: func(listen, code string) { ready <- onThisComputer(listen, code) },
 		})
 		if err != nil {

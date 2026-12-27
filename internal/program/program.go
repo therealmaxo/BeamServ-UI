@@ -61,7 +61,7 @@ func Run(ctx context.Context, o Options) (again bool, err error) {
 	accounts := auth.New(db, func(name string) {
 		center.Send(notify.Message{Event: notify.Guessing, Text: fmt.Sprintf("Several wrong passwords for the account %s", name)})
 	})
-	updates := update.NewChecker(update.Program{Name: o.Name, Version: o.Version}, o.DataDir, db, center, manager, restart)
+	updates := update.NewChecker(update.Program{Name: o.Name, Version: o.Version, DataDir: o.DataDir}, db, center, manager, restart)
 	updates.Others = func(ctx context.Context) { web.UpdateNodes(ctx, nodes) }
 	site, err := web.New(settings, db, accounts, manager, center, updates, nodes)
 	if err != nil {

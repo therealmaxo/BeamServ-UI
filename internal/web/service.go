@@ -36,6 +36,7 @@ func NewService(c *config.Config, db *store.Site, m *servers.Manager, updates *u
 	v.routes.HandleFunc("GET /node/events", v.events)
 	v.handle("POST /node/adding/{step}", v.adding)
 	v.handle("DELETE /node/servers/{id}", v.remove)
+	v.handle("GET /node/update", v.showUpdate)
 	v.handle("POST /node/update", v.update)
 	v.routes.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { refuse(w, errNotFound) })
 	return v
@@ -197,9 +198,13 @@ func (v *Service) update(w http.ResponseWriter, r *http.Request) (any, error) {
 		go v.site.updates.InstallQuietly(context.WithoutCancel(r.Context()))
 		return nil, nil
 	}
-	v.site.updates.Check(r.Context())
-	if err := v.site.updates.Install(context.WithoutCancel(r.Context())); err != nil {
+	if err := v.site.updates.Start(); err != nil {
 		return nil, invalid(err.Error())
 	}
 	return nil, nil
+}
+
+func (v *Service) showUpdate(http.ResponseWriter, *http.Request) (any, error) {
+	status := v.site.updates.Status()
+	return updateView{status.Version, status.Progress}, nil
 }

@@ -7,8 +7,9 @@ import { language, t, translate } from '../lib/i18n.js';
 import { infoButton, paragraphs } from '../lib/info.js';
 import { plainField } from '../lib/inputs.js';
 import { keepLanguage, languageButton } from '../lib/languages.js';
-import { enter, shake } from '../lib/motion.js';
+import { enter, shake, wait } from '../lib/motion.js';
 import { toast } from '../lib/toast.js';
+import { TIME_TO_SEE, followUpdate, updateView } from '../lib/updating.js';
 import { projectLink } from '../pages/website.js';
 
 const HERE = 'here'; // stands for the servers on this computer
@@ -39,7 +40,33 @@ const hostInfo = () =>
     ),
   );
 
-function show({ version, canHost, hosting, places }) {
+// Shows an update of the app itself. Afterwards the app starts again.
+function showUpdate() {
+  const view = updateView(t('Update the app'), () => location.replace(location.pathname));
+  root.replaceChildren(h('div.setup.start', {}, h('section.panel.startbox.updatebox', {}, view.el)));
+  enter(root.querySelectorAll('.panel'));
+  return view;
+}
+
+async function watchInstallation() {
+  const view = showUpdate();
+  let version = '';
+  try {
+    await followUpdate(
+      view,
+      () => ask('update'),
+      answer => {
+        version = answer.version;
+        return answer.progress.part === 1;
+      },
+    );
+    view.done(version);
+  } catch (error) {
+    view.fail(error.message);
+  }
+}
+
+function show({ version, canHost, hosting, places, update }) {
   const input = h('input', {
     type: 'url',
     inputmode: 'url',
@@ -126,6 +153,12 @@ function show({ version, canHost, hosting, places }) {
       ),
       hostInfo(),
     );
+  const newer =
+    update &&
+    wideButton('circle-arrow-up', t('Install version {x}', { x: update }), async () => {
+      await ask('install');
+      watchInstallation();
+    });
   root.replaceChildren(
     h(
       'div.setup.start',
@@ -141,6 +174,7 @@ function show({ version, canHost, hosting, places }) {
       ),
       box,
       host,
+      newer,
       projectLink(),
     ),
   );
@@ -164,11 +198,20 @@ async function goOn(address) {
   }
 }
 
+async function begin() {
+  const state = await ask('state', { language });
+  if (state.updated) {
+    showUpdate().done(state.updated);
+    await wait(TIME_TO_SEE);
+  }
+  const mayGoOn = state.last && !state.notice && !wantsToChoose;
+  const problem = state.notice
+    ? translate(state.notice)
+    : mayGoOn && (await goOn(state.last).catch(error => error.message));
+  if (!mayGoOn || problem) show(state);
+  if (problem) toast(problem, 'bad');
+}
+
 addEventListener('hashchange', () => location.reload());
-const state = await ask('state', { language });
-const mayGoOn = state.last && !state.notice && !wantsToChoose;
-const problem = state.notice
-  ? translate(state.notice)
-  : mayGoOn && (await goOn(state.last).catch(error => error.message));
-if (!mayGoOn || problem) show(state);
-if (problem) toast(problem, 'bad');
+if (location.hash === '#update') watchInstallation();
+else begin();

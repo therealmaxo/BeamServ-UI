@@ -109,6 +109,7 @@
 
 .ends {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 10px;
 }
@@ -119,6 +120,7 @@
   padding: 0 16px 0 12px;
   margin: 0;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .ends .wide:hover {

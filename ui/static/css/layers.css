@@ -450,3 +450,230 @@
     margin-top: calc(12px + env(safe-area-inset-top));
   }
 }
+
+/* An update, see lib/updating.js */
+.shade.deep {
+  z-index: 60;
+  background: rgba(3, 2, 3, 0.78);
+}
+
+.updatecard {
+  position: fixed;
+  z-index: 61;
+  inset: 0;
+  margin: auto;
+  width: min(380px, calc(100vw - 32px));
+  height: fit-content;
+  padding: 34px 28px 28px;
+  background: var(--panel);
+  border-radius: calc(28px * var(--rounding));
+  outline: 0;
+}
+
+.updating {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.updating > b {
+  margin-top: 14px;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.updating .wide {
+  width: 100%;
+  margin: 12px 0 0;
+}
+
+.updatedial {
+  width: 132px;
+  height: 132px;
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+.updatedial .u-rail {
+  stroke: var(--track);
+  stroke-width: 5;
+}
+
+.updatedial :is(.u-arrow, .u-ground) {
+  stroke: var(--accent);
+  transition: opacity 0.25s;
+}
+
+.updatedial .u-arrow {
+  animation: updatefall 1.7s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+}
+
+.updatedial :is(.u-wave, .u-lap, .u-tick, .u-mark) {
+  opacity: 0;
+}
+
+.updatedial .u-lap {
+  stroke: var(--good);
+  stroke-width: 5;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+.updatedial .u-tick {
+  stroke: var(--good);
+  stroke-width: 8;
+}
+
+.updatedial .u-mark {
+  stroke: var(--bad);
+  stroke-width: 8;
+}
+
+.updatedial .u-wave {
+  stroke: var(--good);
+  stroke-width: 3;
+  transform-origin: center;
+}
+
+.updatebar {
+  width: 100%;
+  height: 8px;
+  margin-top: 10px;
+  border-radius: 4px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.updatebar i {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform: translateX(calc((var(--done) - 1) * 100%));
+  transition:
+    --done 0.6s var(--soft),
+    background 0.5s;
+  overflow: hidden;
+}
+
+.updatebar i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 20%, rgba(255, 255, 255, 0.45), transparent 80%);
+  transform: translateX(-100%);
+  animation: updateshine 1.9s ease-in-out infinite;
+}
+
+.updateline {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 1.5em;
+  text-align: left;
+}
+
+.updateline .num {
+  flex: none;
+}
+
+.updatebox {
+  padding: 34px 28px 28px;
+}
+
+/* Done: a lap in green, then the tick */
+[data-state='done'] :is(.u-arrow, .u-ground) {
+  opacity: 0;
+  animation: none;
+}
+
+[data-state='done'] :is(.u-lap, .u-tick) {
+  opacity: 1;
+  stroke-dasharray: 100;
+}
+
+[data-state='done'] .u-lap {
+  animation: updatedraw 0.7s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+}
+
+[data-state='done'] .u-tick {
+  animation: updatedraw 0.4s 0.5s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+
+[data-state='done'] .u-wave {
+  animation: updatewave 1.1s 0.7s ease-out backwards;
+}
+
+[data-state='done'] .updatebar i {
+  background: var(--good);
+}
+
+[data-state='done'] .updatebar i::after,
+[data-state='failed'] .u-arrow {
+  animation: none;
+}
+
+:is([data-state='done'], [data-state='failed']) .updateline {
+  justify-content: center;
+  text-align: center;
+}
+
+[data-state='failed'] :is(.u-arrow, .u-ground) {
+  opacity: 0;
+}
+
+[data-state='failed'] .u-mark {
+  opacity: 1;
+}
+
+[data-state='failed'] .updatebar {
+  display: none;
+}
+
+@keyframes updatefall {
+  0%,
+  100% {
+    transform: translateY(-4px);
+  }
+
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+@keyframes updateshine {
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes updatedraw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 100;
+  }
+
+  5% {
+    opacity: 1;
+  }
+}
+
+@keyframes updatewave {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}

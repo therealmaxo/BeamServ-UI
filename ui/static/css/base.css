@@ -38,6 +38,12 @@
   initial-value: 0;
 }
 
+@property --done {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 @property --f {
   syntax: '<number>';
   inherits: true;
@@ -56,6 +62,7 @@
   --bad: #ff5a4d;
   --signal: #ff1f2d;
   --amber: #ffb02e;
+  --good: #35cf80;
   --ink: #f4f1ee;
   --dim: #918d93;
   --faint: #625f66;

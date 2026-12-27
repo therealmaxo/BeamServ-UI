@@ -43,8 +43,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        first = new FirstPage(this);
-        updates = new Updates(this, this::openOutside);
+        updates = new Updates(this, Updates.RELEASES, () -> view.loadUrl(first.addressOfUpdate()));
+        first = new FirstPage(this, updates);
 
         view = new WebView(this);
         view.setBackgroundColor(Color.TRANSPARENT); // shows the colour of the frame
@@ -92,6 +92,12 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         updates.look();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updates.returned();
     }
 
     /** What the website may call. Every website shown here can do that, so it is nothing that could do harm. */

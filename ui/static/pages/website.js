@@ -1,16 +1,17 @@
 // Settings of the website itself, updates and the link to the project
 import { api, attempt, post } from '../lib/api.js';
+import { app } from '../lib/app.js';
 import { wideButton } from '../lib/buttons.js';
-import { h, icon, text } from '../lib/dom.js';
+import { add, h, icon, text } from '../lib/dom.js';
 import { ago } from '../lib/format.js';
 import { decimal, t, translate } from '../lib/i18n.js';
 import { infoButton, paragraphs } from '../lib/info.js';
 import { field, slider } from '../lib/inputs.js';
 import { languageButton } from '../lib/languages.js';
-import { wait } from '../lib/motion.js';
+import { closeSheet, openSheet } from '../lib/sheet.js';
 import { me } from '../lib/state.js';
 import { segment, textOptions } from '../lib/tabs.js';
-import { toast } from '../lib/toast.js';
+import { watchUpdate } from '../lib/updating.js';
 import { machinesPanel } from './machines.js';
 
 export const REPOSITORY = 'https://github.com/therealmaxo/BeamServ-UI';
@@ -52,10 +53,11 @@ const updatesInfo = () =>
     ),
     paragraphs(
       t(
-        'Every file is compared with its checksum. Servers that BeamServ-UI runs itself restart during an update, servers in a Pterodactyl panel keep running.',
+        'Servers that BeamServ-UI runs itself restart during an update, servers in a Pterodactyl panel keep running.',
       ),
+      t('Every file is compared with its checksum.'),
       t(
-        'In Docker, BeamServ-UI cannot replace itself. Get new versions with: docker compose pull && docker compose up -d',
+        'In Docker, new versions go into the data folder and start from there. What else is in the image gets renewed with: docker compose pull && docker compose up -d',
       ),
     ),
   ]);
@@ -136,31 +138,24 @@ function updatesPanel() {
     },
     'ghost',
   );
-  let installed = '';
+  let latest = null;
   const install = wideButton(
     'circle-arrow-up',
     '',
     async () => {
-      install.disabled = true;
-      const started = await post(
-        'update/install',
-        {},
-        t('Update is running, the website is back in a moment'),
-      );
-      if (started) await otherVersionThan(installed);
-      install.disabled = false;
+      if (!(await updateWebsite(latest))) show(await api('update').catch(() => latest));
     },
     'prime',
   );
 
   function show(status) {
-    installed = status.version;
+    latest = status;
     const isRelease = /^\d/.test(status.version);
     text(version, isRelease ? t('Version {x}', { x: status.version }) : status.version);
     mode.set(status.mode);
     news.classList.toggle('warn', !!status.error);
     text(news, describe(status));
-    install.hidden = !status.available || ['docker', 'hand'].includes(status.way);
+    install.hidden = !status.available || status.way === 'hand';
     text(install.querySelector('span'), t('Install version {x}', { x: status.latest }));
   }
 
@@ -180,11 +175,6 @@ function updatesPanel() {
 
 function describe(status) {
   if (status.error) return translate(status.error);
-  if (status.available && status.way === 'docker') {
-    return t('Version {x} is available. Get it with: docker compose pull && docker compose up -d', {
-      x: status.latest,
-    });
-  }
   if (status.available && status.way === 'hand') {
     return t('Version {x} is available. Download it from GitHub.', { x: status.latest });
   }
@@ -192,15 +182,58 @@ function describe(status) {
   return status.checked ? `${t('Up to date')} · ${t('checked {x}', { x: ago(status.checked) })}` : '';
 }
 
-// Waits until the new version answers and opens the website again.
-async function otherVersionThan(old) {
-  for (let i = 0; i < 60; i++) {
-    await wait(2000);
-    const site = await api('site').catch(() => null);
-    if (site && site.update.version !== old) {
-      location.reload();
-      return;
-    }
-  }
-  toast(t('The update takes longer than usual. Have a look at the log of BeamServ-UI'), 'bad');
+// Installs the new version and opens the website again. Returns false if that did not work.
+export async function updateWebsite({ version, latest, inApp }) {
+  // The app for Windows and Linux runs this website itself, so its window starts again as well
+  const endsWithUs = inApp && app?.framed && location.hostname === 'localhost';
+  const worked = await watchUpdate({
+    headline: t('Version {x}', { x: latest }),
+    version: latest,
+    start: () => api('update/install', {}),
+    ask: () =>
+      api('update').catch(error => {
+        if (!endsWithUs || error.status) throw error;
+        return { version: latest }; // it has stopped, and the window is about to close
+      }),
+    isDone: now => now.version !== version,
+  });
+  if (worked && !endsWithUs) location.reload();
+  return worked;
+}
+
+// The new version from any page: what it is, and a button that installs it.
+export async function offerUpdate() {
+  const status = await attempt(api('update'));
+  if (!status) return;
+  const release = `${REPOSITORY}/releases/tag/v${status.latest}`;
+  const outside = (symbol, name, cls) =>
+    h(
+      'a.wide',
+      { class: cls, href: release, target: '_blank', rel: 'noopener noreferrer' },
+      icon(symbol),
+      h('span', {}, name),
+    );
+  openSheet(t('New version of BeamServ-UI'), body =>
+    add(
+      body,
+      h('h2', {}, icon('circle-arrow-up'), t('Version {x}', { x: status.latest })),
+      paragraphs(
+        t(
+          'Servers that BeamServ-UI runs itself restart during an update, servers in a Pterodactyl panel keep running.',
+        ),
+      ),
+      status.way === 'hand'
+        ? outside('download', t('Download'), 'prime')
+        : wideButton(
+            'circle-arrow-up',
+            t('Update now'),
+            () => {
+              closeSheet();
+              updateWebsite(status);
+            },
+            'prime',
+          ),
+      status.way !== 'hand' && outside('github', t('What is new'), 'ghost'),
+    ),
+  );
 }

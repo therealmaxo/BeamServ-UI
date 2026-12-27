@@ -4,6 +4,7 @@ package update
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -34,7 +35,8 @@ var GitHub = Source{
 
 var web = &http.Client{Timeout: 10 * time.Minute}
 
-func (s Source) get(ctx context.Context, address string, limit int64) ([]byte, error) {
+// get downloads something. progress may be nil.
+func (s Source) get(ctx context.Context, address string, limit int64, progress func(part float64)) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, "GET", address, nil)
 	if err != nil {
 		return nil, err
@@ -48,16 +50,34 @@ func (s Source) get(ctx context.Context, address string, limit int64) ([]byte, e
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("GitHub answers with %d", res.StatusCode)
 	}
-	raw, err := io.ReadAll(io.LimitReader(res.Body, limit))
+	body := io.LimitReader(res.Body, limit)
+	if progress != nil && res.ContentLength > 0 {
+		body = &counter{from: body, total: float64(res.ContentLength), progress: progress}
+	}
+	raw, err := io.ReadAll(body)
 	if err != nil {
 		return nil, errors.New("The download broke off")
 	}
 	return raw, nil
 }
 
+// counter tells how much was read.
+type counter struct {
+	from        io.Reader
+	read, total float64
+	progress    func(part float64)
+}
+
+func (c *counter) Read(p []byte) (int, error) {
+	n, err := c.from.Read(p)
+	c.read += float64(n)
+	c.progress(min(c.read/c.total, 1))
+	return n, err
+}
+
 // Latest returns the newest version, without a v in front.
 func (s Source) Latest(ctx context.Context) (string, error) {
-	raw, err := s.get(ctx, s.API, 4<<20)
+	raw, err := s.get(ctx, s.API, 4<<20, nil)
 	if err != nil {
 		return "", err
 	}
@@ -89,10 +109,14 @@ func numbers(version string) (list []int, ok bool) {
 	return list, true
 }
 
+// AppName is how the app for Windows and Linux is called.
+const AppName = "beamserv-ui-app"
+
 // Program is what gets updated: the running one.
 type Program struct {
-	Name    string // beamserv-ui, or beamserv-ui-app with a window of its own
+	Name    string // beamserv-ui or AppName
 	Version string
+	DataDir string // only needed in a container, see container.go
 }
 
 // file is how the program for this system is called in a release.
@@ -104,10 +128,10 @@ func (p Program) file() string {
 	return name
 }
 
-// Load downloads one file of a version and compares its checksum.
-func (s Source) Load(ctx context.Context, version, file string) ([]byte, error) {
+// Load downloads one file of a version and compares its checksum. progress may be nil.
+func (s Source) Load(ctx context.Context, version, file string, progress func(part float64)) ([]byte, error) {
 	folder := s.Files + "/v" + version + "/"
-	sums, err := s.get(ctx, folder+"SHA256SUMS", 1<<20)
+	sums, err := s.get(ctx, folder+"SHA256SUMS", 1<<20, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +144,7 @@ func (s Source) Load(ctx context.Context, version, file string) ([]byte, error) 
 	if want == "" {
 		return nil, errors.New("There is no version for this system")
 	}
-	program, err := s.get(ctx, folder+file, 300<<20)
+	program, err := s.get(ctx, folder+file, 300<<20, progress)
 	if err != nil {
 		return nil, err
 	}
@@ -132,35 +156,94 @@ func (s Source) Load(ctx context.Context, version, file string) ([]byte, error) 
 
 // Replace swaps the program file. The old one stays next to it, in case the new one does not work.
 func Replace(path string, program []byte) error {
-	if err := os.WriteFile(path+".new", program, 0o755); err != nil {
+	if err := try(path+newSuffix, program); err != nil {
 		return err
-	}
-	if out, err := exec.Command(path+".new", "version").CombinedOutput(); err != nil {
-		os.Remove(path + ".new")
-		return fmt.Errorf("the new version does not start: %w %s", err, out)
 	}
 	os.Remove(path + ".old")
 	if err := os.Rename(path, path+".old"); err != nil { // Windows does not overwrite a running program
 		return err
 	}
-	return os.Rename(path+".new", path)
+	return os.Rename(path+newSuffix, path)
 }
 
-// Update replaces the running program if there is something newer. It returns the installed version, or nothing.
-func (p Program) Update(ctx context.Context, from Source) (installed string, err error) {
-	latest, err := from.Latest(ctx)
-	if err != nil || !Newer(latest, p.Version) {
-		return "", err
+const newSuffix = ".new"
+
+// try writes a program to path and finds out whether it starts. If not, nothing stays behind.
+func try(path string, program []byte) error {
+	if err := os.WriteFile(path, program, 0o755); err != nil {
+		return err
 	}
+	out, err := exec.Command(path, "version").CombinedOutput()
+	if err != nil {
+		os.Remove(path)
+		return errors.New("The new version does not start: " + cmp.Or(lastLine(out), err.Error()))
+	}
+	return nil
+}
+
+func lastLine(out []byte) string {
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	return lines[len(lines)-1]
+}
+
+// Ways to get a new version, depending on how BeamServ-UI was installed.
+const (
+	BySelf    = "self"    // replaces its own file
+	ByService = "service" // asks the service manager, as it may not write its own file
+	ByDocker  = "docker"  // keeps it in the data folder, as the image stays as it is
+	ByPackage = "package" // the package manager installs it after somebody entered the password
+	ByHand    = "hand"    // somebody has to download it
+)
+
+func (p Program) Way() string {
+	switch {
+	case os.Getenv("BEAMSERV_DOCKER") != "":
+		return ByDocker
+	case os.Getenv("BEAMSERV_SERVICE") != "":
+		return ByService
+	case mayReplace():
+		return BySelf
+	case packageKind() != "":
+		return ByPackage
+	}
+	return ByHand
+}
+
+var ErrNewest = errors.New("This is the newest version already")
+
+// Update installs the newest version. It runs with the next start of the program.
+func (p Program) Update(ctx context.Context, from Source, progress Progress) error {
+	latest, err := from.Latest(ctx)
+	if err != nil {
+		return err
+	}
+	if !Newer(latest, p.Version) {
+		return ErrNewest
+	}
+	way, file, kind := p.Way(), p.file(), ""
+	if way == ByPackage {
+		kind = packageKind()
+		file += "." + kind
+	}
+	progress(downloading, 0)
+	content, err := from.Load(ctx, latest, file, func(part float64) { progress(downloading, part*downloaded) })
+	if err != nil {
+		return err
+	}
+	switch way {
+	case ByPackage:
+		progress(confirming, downloaded)
+		return installPackage(ctx, kind, content)
+	case ByDocker:
+		progress(installing, downloaded)
+		return p.keep(latest, content)
+	}
+	progress(installing, downloaded)
 	path, err := ownFile()
 	if err != nil {
-		return "", err
+		return err
 	}
-	program, err := from.Load(ctx, latest, p.file())
-	if err != nil {
-		return "", err
-	}
-	return latest, Replace(path, program)
+	return Replace(path, content)
 }
 
 func ownFile() (string, error) {
@@ -171,8 +254,8 @@ func ownFile() (string, error) {
 	return filepath.EvalSymlinks(path)
 }
 
-// MayReplace tells whether this program may write next to its own file. After an installation from a package it may not.
-func MayReplace() bool {
+// mayReplace tells whether this program may write next to its own file. After an installation from a package it may not.
+func mayReplace() bool {
 	path, err := ownFile()
 	if err != nil {
 		return false

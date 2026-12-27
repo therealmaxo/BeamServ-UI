@@ -104,6 +104,7 @@ func (s *Site) route() {
 
 	s.handle("GET /api/site", owner, s.showSite)
 	s.handle("POST /api/site", owner, s.saveSite)
+	s.handle("GET /api/update", owner, s.showUpdate)
 	s.handle("POST /api/update/check", owner, s.checkUpdate)
 	s.handle("POST /api/update/install", owner, s.installUpdate)
 	s.handle("GET /api/channels", owner, s.listChannels)
@@ -114,6 +115,7 @@ func (s *Site) route() {
 	s.handle("GET /api/nodes", owner, s.listNodes)
 	s.handle("POST /api/nodes", owner, s.addNode)
 	s.handle("DELETE /api/nodes/{id}", owner, s.removeNode)
+	s.handle("GET /api/nodes/{id}/update", owner, s.showNodeUpdate)
 	s.handle("POST /api/nodes/{id}/update", owner, s.updateNode)
 
 	s.handle("GET /api/servers", anybody, s.listServers)

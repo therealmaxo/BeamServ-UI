@@ -42,7 +42,7 @@ const TECHNICAL = [
   /^(ETag|Server-Name|Vehicles|Brand|Resources|Client|Freeroam|Ae|Oe|Ue|Deflate64|GetProcessMemoryInfo|XMLHttpRequest)$/,
   /^CEI[A-Z]\w+$|^(Name|Description|Map|MaxPlayers|MaxCars|Private|Debug)$/,
   /^(Cobalt Essentials.*|WebBridge.*|BeamMP|BeamMP Server|BeamServ-UI|BeamServ-UI: .*|Setup|Guest|PK.*|Rar!.*|Error:|Installed|Snow_menu|ToD|Changed\.|New password.*)$/,
-  /^(This is the newest version already\.|BeamServ-UI is running|The service of BeamServ-UI is running|BSUI1-|PRIVATE KEY)$/, // only printed in the console
+  /^(This is the newest version already\.|Installed\. It runs after the next start\.|DPkg::.*|BeamServ-UI is running|The service of BeamServ-UI is running|BSUI1-|PRIVATE KEY)$/, // only printed in the console
 ];
 const messages = new Set();
 for (const program of programs) {
@@ -54,6 +54,9 @@ for (const program of programs) {
 }
 for (const text of stringsIn(read('cmd/beamserv-ui-app/window_windows.go'), /errors\.New\("([^"]*)"\)/g))
   messages.add(text);
+for (const app of filesIn('android/src/', '.java').map(read)) {
+  for (const text of stringsIn(app, /\b(?:show|Refused)\("([A-Z][^"]*)"/g)) messages.add(text);
+}
 for (const text of stringsIn(read('bridge/WebBridge.lua'), /\berror\("([A-Z][^"]*)"\)/g)) messages.add(text);
 const NAMES = [
   'Discord',

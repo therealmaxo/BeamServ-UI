@@ -101,9 +101,6 @@ function frame({ tell, sides, bordered }) {
     .update span { display: flex; align-items: center; gap: 6px; padding: 0 12px 0 8px; border-radius: calc(15px * var(--rounding, 1));
       background: var(--accent, #ff1f2d); color: var(--on-accent, #fff); }
     .update svg { width: 18px; height: 18px; padding: 0; background: none !important; }
-    .update.busy { opacity: .6; pointer-events: none; }
-    .update.busy svg { animation: turn 1s linear infinite; }
-    @keyframes turn { to { transform: rotate(1turn); } }
     .border { inset: 0; border: 1px solid var(--line, #222228); pointer-events: none; }
     .n, .s { left: 0; right: 0; height: 5px; cursor: ns-resize; }
     .w, .e { top: 0; bottom: 0; width: 5px; cursor: ew-resize; }
@@ -181,9 +178,8 @@ function frame({ tell, sides, bordered }) {
     buttons[1].draw(maximized ? TWO_SQUARES : SQUARE);
     const names = [words.minimize, maximized ? words.restore : words.maximize, words.close];
     names.forEach((name, i) => buttons[i].setAttribute('aria-label', name));
-    update.hidden = !state.update;
+    update.hidden = !state.update || state.updating;
     update.title = words.update;
-    update.classList.toggle('busy', state.updating);
     number.lastChild.data = state.update;
     const first = !all.dataset.zoomed; // a new page shows no number
     if (first || state.zoom !== window.beamservApp.zoomed) {

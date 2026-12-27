@@ -21,12 +21,14 @@ final class FirstPage {
 
     private final Context context;
     private final Places places;
+    private final Updates updates;
     private final String folder = "/" + UUID.randomUUID() + "/"; // so that other websites cannot ask anything
     private volatile String chosen = "";
     private volatile String notice;
 
-    FirstPage(Context context) {
+    FirstPage(Context context, Updates updates) {
         this.context = context;
+        this.updates = updates;
         places = new Places(context.getSharedPreferences("places", Context.MODE_PRIVATE));
     }
 
@@ -37,6 +39,10 @@ final class FirstPage {
 
     String addressToChoose() {
         return address() + "#choose";
+    }
+
+    String addressOfUpdate() {
+        return address() + "#update";
     }
 
     void setNotice(String text) {
@@ -110,7 +116,7 @@ final class FirstPage {
         switch (question) {
             case "state":
                 reply.put("version", version()).put("canHost", false).put("places", places.all()).put("last", places.last());
-                reply.put("notice", notice);
+                reply.put("notice", notice).put("update", updates.newer()).put("updated", updates.justInstalled());
                 notice = null;
                 break;
             case "open":
@@ -119,6 +125,13 @@ final class FirstPage {
                 break;
             case "forget":
                 places.forget(address.getQueryParameter("address"));
+                break;
+            case "install":
+                updates.install();
+                break;
+            case "update":
+                JSONObject state = updates.state();
+                reply.put("version", state.get("version")).put("progress", state.get("progress"));
                 break;
             default:
                 reply.put("error", "Not found");

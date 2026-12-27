@@ -229,11 +229,12 @@ func (n *Node) Refresh(ctx context.Context) error {
 	if err := n.Ask(ctx, http.MethodGet, "/node/hello", nil, &hello); err != nil {
 		return err
 	}
-	if hello.API != API {
-		return errors.New("The service on the other machine has another version. Install the same one there")
-	}
 	n.mu.Lock()
 	defer n.mu.Unlock()
+	if hello.API != API {
+		n.hello = hello
+		return errors.New("The service on the other machine has another version. Install the same one there")
+	}
 	n.hello, n.known.Name, n.servers = hello, hello.Name, hello.Servers
 	return nil
 }
@@ -246,6 +247,7 @@ type Info struct {
 	Version string   `json:"version"`
 	Way     string   `json:"way"`
 	Online  bool     `json:"online"`
+	Foreign bool     `json:"foreign,omitempty"` // it answers, but with another API. Only an update helps
 	Problem string   `json:"problem,omitempty"`
 	Servers []Server `json:"servers"`
 }
@@ -253,7 +255,7 @@ type Info struct {
 func (n *Node) Info() Info {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	i := Info{ID: n.known.ID, Name: n.known.Name, Address: n.known.Addresses[0], Version: n.hello.Version, Way: n.hello.Way, Online: n.online, Servers: slices.Clone(n.servers)}
+	i := Info{ID: n.known.ID, Name: n.known.Name, Address: n.known.Addresses[0], Version: n.hello.Version, Way: n.hello.Way, Online: n.online, Foreign: n.hello.API != 0 && n.hello.API != API, Servers: slices.Clone(n.servers)}
 	if n.problem != nil && !n.online {
 		i.Problem = n.problem.Error()
 	}

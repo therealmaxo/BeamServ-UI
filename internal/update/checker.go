@@ -2,6 +2,7 @@ package update
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -25,14 +26,6 @@ const (
 	Off     = "off"
 )
 
-// Ways to get a new version, depending on how BeamServ-UI was installed.
-const (
-	BySelf    = "self"    // replaces its own file
-	ByService = "service" // asks the service manager, as it may not write its own file
-	ByDocker  = "docker"  // somebody has to pull a new image
-	ByHand    = "hand"    // somebody has to download it, as the program may not write its own file
-)
-
 // TriggerFile within the data folder asks the systemd unit beamserv-ui-update to install the newest version.
 const TriggerFile = "update-requested"
 
@@ -45,6 +38,8 @@ type Status struct {
 	Mode      string `json:"mode"`
 	Checked   int64  `json:"checked"`
 	Error     string `json:"error"`
+	Progress  State  `json:"progress"`
+	InApp     bool   `json:"inApp,omitempty"` // it runs within the app for Windows and Linux
 }
 
 // Checker looks for new versions of BeamServ-UI and of the BeamMP servers it runs itself.
@@ -57,7 +52,7 @@ type Checker struct {
 	Others func(context.Context)
 
 	way     string
-	dataDir string
+	tracker Tracker
 	site    *store.Site
 	center  servers.Messenger
 	servers *servers.Manager
@@ -66,10 +61,11 @@ type Checker struct {
 	latest string
 	at     time.Time
 	err    error
+	asked  time.Time // when systemd was asked to update
 }
 
-func NewChecker(p Program, dataDir string, site *store.Site, center servers.Messenger, m *servers.Manager, restart func()) *Checker {
-	return &Checker{Program: p, Source: GitHub, Restart: restart, way: way(), dataDir: dataDir, site: site, center: center, servers: m}
+func NewChecker(p Program, site *store.Site, center servers.Messenger, m *servers.Manager, restart func()) *Checker {
+	return &Checker{Program: p, Source: GitHub, Restart: restart, way: p.Way(), site: site, center: center, servers: m}
 }
 
 func (c *Checker) mode() string {
@@ -78,22 +74,11 @@ func (c *Checker) mode() string {
 	return mode
 }
 
-func way() string {
-	switch {
-	case os.Getenv("BEAMSERV_DOCKER") != "":
-		return ByDocker
-	case os.Getenv("BEAMSERV_SERVICE") != "":
-		return ByService
-	case !MayReplace():
-		return ByHand
-	}
-	return BySelf
-}
-
 func (c *Checker) Status() Status {
+	progress := c.Progress()
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	s := Status{Version: c.Program.Version, Latest: c.latest, Available: Newer(c.latest, c.Program.Version), Way: c.way, Mode: c.mode()}
+	s := Status{Version: c.Program.Version, Latest: c.latest, Available: Newer(c.latest, c.Program.Version), Way: c.way, Mode: c.mode(), Progress: progress, InApp: c.Program.Name == AppName}
 	if !c.at.IsZero() {
 		s.Checked = c.at.Unix()
 	}
@@ -145,7 +130,7 @@ func (c *Checker) installAll(ctx context.Context) {
 		c.Others(ctx)
 	}
 	c.updateGameServers(ctx)
-	if s := c.Status(); s.Available && (s.Way == BySelf || s.Way == ByService) && s.Version != "dev" {
+	if s := c.Status(); s.Available && s.Way != ByHand && s.Way != ByPackage && s.Version != "dev" { // a package needs a password
 		if err := c.Install(ctx); err != nil {
 			slog.Warn("automatic update", "error", err)
 		}
@@ -184,23 +169,82 @@ func (c *Checker) nobodyPlays() bool {
 
 // Install gets the newest version and restarts into it.
 func (c *Checker) Install(ctx context.Context) error {
-	switch c.way {
-	case ByDocker:
-		return errors.New("Docker installs new versions: docker compose pull && docker compose up -d")
-	case ByHand:
-		return errors.New("Download the new version from GitHub")
-	case ByService:
-		return os.WriteFile(filepath.Join(c.dataDir, TriggerFile), nil, 0o644)
-	}
-	installed, err := c.Program.Update(ctx, c.Source)
-	if err != nil {
+	run, err := c.begin()
+	if err != nil || run == nil {
 		return err
 	}
-	if installed == "" {
-		return errors.New("This is the newest version already")
+	return run(ctx)
+}
+
+// Start does the same in the background, see Progress.
+func (c *Checker) Start() error {
+	run, err := c.begin()
+	if err != nil || run == nil {
+		return err
 	}
-	c.Restart()
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+		defer cancel()
+		if err := run(ctx); err != nil {
+			slog.Warn("update", "error", err)
+		}
+	}()
 	return nil
+}
+
+// begin returns what is left to do, or nothing if somebody else takes care of it.
+func (c *Checker) begin() (run func(context.Context) error, err error) {
+	switch c.way {
+	case ByHand:
+		return nil, errors.New("Download the new version from GitHub")
+	case ByService:
+		if c.Progress().Step != "" {
+			return nil, nil
+		}
+		c.mu.Lock()
+		c.asked = time.Now()
+		c.mu.Unlock()
+		return nil, os.WriteFile(filepath.Join(c.Program.DataDir, TriggerFile), nil, 0o644)
+	}
+	if !c.tracker.Begin() {
+		return nil, nil
+	}
+	return func(ctx context.Context) error {
+		err := c.Program.Update(ctx, c.Source, c.tracker.Progress)
+		c.tracker.End(err)
+		if err == nil {
+			c.Restart()
+		}
+		return err
+	}, nil
+}
+
+const (
+	longestStart = 30 * time.Second // of the unit that updates
+	longestPause = 3 * time.Minute  // between two signs of life
+)
+
+// Progress tells how far the update is.
+func (c *Checker) Progress() State {
+	if c.way != ByService {
+		return c.tracker.State()
+	}
+	c.mu.Lock()
+	asked := c.asked
+	c.mu.Unlock()
+	if asked.IsZero() {
+		return State{}
+	}
+	state, wait := State{Step: starting}, longestStart
+	if info, err := os.Stat(stateFile); err == nil && info.ModTime().After(asked) {
+		if raw, err := os.ReadFile(stateFile); err == nil && json.Unmarshal(raw, &state) == nil {
+			asked, wait = info.ModTime(), longestPause
+		}
+	}
+	if state.Error == "" && time.Since(asked) > wait {
+		return State{Error: "The update does not go on. More about it: journalctl -u beamserv-ui-update"}
+	}
+	return state
 }
 
 // updateGameServers keeps self-run BeamMP servers current, as players may not join outdated ones.

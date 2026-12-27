@@ -61,7 +61,7 @@ At the first start, enter the address of your BeamServ-UI, the same one you use 
 - **Notifications** by e-mail, Discord, Telegram, ntfy or webhook
 - **Accounts** with rights per server and a log of who did what
 - **Several servers** in one place, Pterodactyl and your own mixed, also on [other machines](docs/configuration.md#game-servers-on-other-machines)
-- **Updates** install by themselves while nobody plays
+- **Updates** with one click, or by themselves while nobody plays
 - **Languages:** English, German, Spanish, French, Italian, Polish, Portuguese, Russian
 
 <p>
@@ -85,10 +85,10 @@ BeamServ-UI checks for new versions once a day. Under **Server → Website** you
 | Installed with | Update |
 |---|---|
 | Linux installer | on the website, or run the installer again |
+| Docker | on the website. `docker compose pull && docker compose up -d` renews the whole image |
 | Windows app | button next to the window buttons |
-| Android app | the app offers the new APK |
-| .deb, .rpm | install the new package |
-| Docker | `docker compose pull && docker compose up -d` |
+| .deb, .rpm | the same button, Linux asks for your password |
+| Android app | the app offers it, Android asks before it installs |
 
 ## More
 

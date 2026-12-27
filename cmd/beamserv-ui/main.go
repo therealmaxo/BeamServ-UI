@@ -8,6 +8,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -51,6 +52,12 @@ func main() {
 	listen := flag.String("listen", "", "address and port, such as :3010")
 	flag.Usage = func() { fmt.Fprintf(flag.CommandLine.Output(), usage, version, update.Repository) }
 	flag.Parse()
+	self := update.Program{Name: name, Version: version, DataDir: *data}
+	if self.Way() == update.ByDocker {
+		if newer := self.Kept(); newer != "" {
+			slog.Warn("the version in the data folder does not start", "error", program.HandOver(newer))
+		}
+	}
 	var err error
 	switch flag.Arg(0) {
 	case "":
@@ -60,7 +67,7 @@ func main() {
 	case "version":
 		fmt.Println(version)
 	case "update":
-		err = installUpdate()
+		err = installUpdate(self)
 	case "healthy":
 		err = checkHealth(*data, *listen)
 	case "passwd":
@@ -181,19 +188,20 @@ func healthAddress(scheme, listen string) string {
 }
 
 // installUpdate is also what the systemd unit beamserv-ui-update runs.
-func installUpdate() error {
+func installUpdate(self update.Program) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer cancel()
-	installed, err := update.Program{Name: name, Version: version}.Update(ctx, update.GitHub)
-	if err != nil {
-		return err
-	}
-	if installed == "" {
+	progress, end := update.Publish()
+	err := self.Update(ctx, update.GitHub, progress)
+	end(err)
+	if err == update.ErrNewest {
 		fmt.Println("This is the newest version already.")
 		return nil
 	}
-	fmt.Println("Installed", installed)
-	return nil
+	if err == nil {
+		fmt.Println("Installed. It runs after the next start.")
+	}
+	return err
 }
 
 func setPassword(dataDir, name string) error {
