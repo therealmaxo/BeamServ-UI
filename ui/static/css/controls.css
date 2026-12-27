@@ -701,9 +701,28 @@ h2 > .field .i {
   color: var(--on-accent) !important;
 }
 
+.segment button span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .segment .i {
   width: 19px;
   height: 19px;
+}
+
+/* Names can be long. What does not fit side by side goes below each other. */
+.segment.names {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+}
+
+.segment.names button {
+  flex: 1 1 auto;
+  max-width: 100%;
 }
 
 .fold {

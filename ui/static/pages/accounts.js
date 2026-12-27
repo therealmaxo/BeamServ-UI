@@ -242,6 +242,7 @@ function rightsForm(given) {
   const choice = segment(textOptions(manageable.map(({ id, name }) => [id, name])), showServer, {
     label: t('Server'),
   });
+  choice.classList.add('names');
   if (manageable.length) {
     choice.set(manageable[0].id);
     showServer(manageable[0].id);
