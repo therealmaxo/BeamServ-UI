@@ -54,6 +54,8 @@ export function showSetup(root) {
     ...serverSteps({
       walk: () => walk,
       ask: (step, server) => ask(step, { server }),
+      // The website only remembers the machine at the end, so the code goes along until then
+      connect: async code => ({ ...(await ask('node', { server: { ...server, node: code } })), ref: code }),
       server,
       defaults: () => defaults,
       done: () => walk.go(server.kind === 'local' ? 'account' : 'extras'),
@@ -153,7 +155,8 @@ export function showSetup(root) {
   const walk = createWalk(h('div.stage'), {
     steps,
     path: () => {
-      const ofServer = server.kind === 'local' ? ['options'] : ['panel', 'choose', 'folder', 'extras'];
+      const ofServer =
+        server.kind === 'local' ? ['where', 'options'] : ['panel', 'choose', 'folder', 'extras'];
       return ['code', 'kind', ...ofServer, 'account', 'run'];
     },
   });

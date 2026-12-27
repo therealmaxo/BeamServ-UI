@@ -60,7 +60,7 @@ At the first start, enter the address of your BeamServ-UI, the same one you use 
 - **Search** for players, mods, maps and settings, with `Ctrl+K`
 - **Notifications** by e-mail, Discord, Telegram, ntfy or webhook
 - **Accounts** with rights per server and a log of who did what
-- **Several servers** in one place, Pterodactyl and your own mixed
+- **Several servers** in one place, Pterodactyl and your own mixed, also on [other machines](docs/configuration.md#game-servers-on-other-machines)
 - **Updates** install by themselves while nobody plays
 - **Languages:** English, German, Spanish, French, Italian, Polish, Portuguese, Russian
 

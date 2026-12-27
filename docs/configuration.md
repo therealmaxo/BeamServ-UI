@@ -13,9 +13,32 @@ curl -fsSL https://raw.githubusercontent.com/therealmaxo/BeamServ-UI/main/instal
 | `--version` | a specific version from [Releases](https://github.com/therealmaxo/BeamServ-UI/releases) |
 | `--port` | port of the website, default `3010` |
 | `--user` | run as this user, default `beamserv`, or the owner of the server folders if Wings runs here |
+| `--node` | only the small service for a website on another machine, port `3011` |
+| `--website` | turn that service into a website of its own |
 | `--uninstall` | remove BeamServ-UI, the data stays |
 
 On Windows, the top of [install.ps1](../install.ps1) shows how to pass a version.
+
+## Game servers on other machines
+
+One website can control servers on several machines. On each other machine runs a small service without a website or accounts:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/therealmaxo/BeamServ-UI/main/install.sh | sudo sh -s -- --node
+```
+
+It shows a code. Enter it under **Server → Website → Machines**, or while adding a server. The code contains the key for this machine, so treat it like a password. To see it again:
+
+```sh
+sudo beamserv-ui --data /var/lib/beamserv-ui node code
+```
+
+The code contains the addresses of the machine in its network. If the website has to use another one, for example a domain, add it at the end: `node code example.com:3011`
+
+- The website connects to port `3011` of the machine (TCP), so the firewall there has to allow it. The connection is encrypted, and both sides check that they talk to the right one.
+- An existing BeamServ-UI becomes such a service with `--node`. Its servers stay, its website and accounts are switched off.
+- With Docker, use `command: beamserv-ui node` and the port `3011:3011`. Show the code with `docker compose exec beamserv-ui beamserv-ui node code 192.168.1.20`, with the address of the machine.
+- On Windows, start it with `beamserv-ui.exe node`.
 
 ## Data
 

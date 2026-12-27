@@ -306,6 +306,11 @@
   color: var(--dim);
 }
 
+.menu-row small {
+  display: block;
+  color: var(--dim);
+}
+
 .menu > .list + .menu-row {
   margin-top: 4px;
   color: var(--dim);

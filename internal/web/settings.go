@@ -179,7 +179,7 @@ func (s *Site) readChannel(r *request) (c store.Channel, err error) {
 			c.Events = append(c.Events, string(e.ID))
 		}
 	}
-	for _, server := range s.servers.All() {
+	for _, server := range s.everyServer() {
 		if slices.Contains(input.Servers, server.ID) {
 			c.Servers = append(c.Servers, server.ID)
 		}

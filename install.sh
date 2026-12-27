@@ -4,6 +4,11 @@
 #   curl -fsSL https://raw.githubusercontent.com/therealmaxo/BeamServ-UI/main/install.sh | sudo sh
 #   curl -fsSL .../install.sh | sudo sh -s -- --version 1.1.0 --port 3010 --user pterodactyl
 #   curl -fsSL .../install.sh | sudo sh -s -- --uninstall
+#
+# On another machine with game servers, --node installs only the small service for the website that you already have.
+# --website turns that into a website of its own again.
+#
+#   curl -fsSL .../install.sh | sudo sh -s -- --node
 set -eu
 
 REPO=${BEAMSERV_REPO:-https://github.com/therealmaxo/BeamServ-UI}
@@ -28,10 +33,12 @@ fetch() { # URL FILE
 }
 
 read_options() {
-	version='' port='' user='' remove=''
+	version='' port='' user='' remove='' role=''
 	while [ $# -gt 0 ]; do
 		case $1 in
 		--uninstall) remove=1; shift; continue ;;
+		--node) role=node; shift; continue ;;
+		--website) role=website; shift; continue ;;
 		--version | --port | --user) [ $# -ge 2 ] || fail "$1 braucht einen Wert" "$1 needs a value" ;;
 		*) fail "unbekannte Option $1" "unknown option $1" ;;
 		esac
@@ -46,10 +53,14 @@ read_options() {
 
 	# An existing installation keeps its values unless they are given again
 	if [ -f "$UNIT" ]; then
+		before=website
+		! grep -q '^ExecStart=.* node$' "$UNIT" || before=node
+		role=${role:-$before}
 		[ -n "$user" ] || user=$(sed -n 's/^User=//p' "$UNIT")
-		[ -n "$port" ] || port=$(sed -n 's/^Environment=LISTEN=://p' "$UNIT")
+		[ -n "$port" ] || [ "$role" != "$before" ] || port=$(sed -n 's/^Environment=LISTEN=://p' "$UNIT")
 	fi
-	port=${port:-3010}
+	role=${role:-website}
+	if [ "$role" = node ]; then port=${port:-3011}; else port=${port:-3010}; fi
 	find_wings
 	# The folders of game servers belong to the user of Wings, so nobody else can put mods there
 	user=${user:-${wings_user:-beamserv}}
@@ -140,6 +151,8 @@ install_program() {
 }
 
 write_units() {
+	command=$BIN
+	[ "$role" = website ] || command="$BIN node"
 	capabilities=''
 	[ "$port" -ge 1024 ] || capabilities=CAP_NET_BIND_SERVICE
 	cat >"$UNIT" <<EOF
@@ -154,7 +167,7 @@ User=$user
 Environment=DATA_DIR=$DATA
 Environment=LISTEN=:$port
 Environment=BEAMSERV_SERVICE=1
-ExecStart=$BIN
+ExecStart=$command
 Restart=on-failure
 RestartSec=3
 KillMode=mixed
@@ -214,11 +227,27 @@ start() {
 	fail "der Dienst startet nicht. Mehr dazu: journalctl -u beamserv-ui" "the service does not start. See: journalctl -u beamserv-ui"
 }
 
+# The code lets the website control the game servers of this machine.
+show_code() {
+	say "  Gib diesen Code in BeamServ-UI ein. Behandle ihn wie ein Passwort:" "  Enter this code in BeamServ-UI. Treat it like a password:"
+	echo
+	runuser -u "$user" -- "$BIN" --data "$DATA" --listen ":$port" node code
+	echo
+	if have ufw && ufw status 2>/dev/null | grep -q '^Status: active'; then
+		say "  Die Firewall ist an. Öffne den Port mit:  sudo ufw allow $port/tcp" "  The firewall is on. Open the port with:  sudo ufw allow $port/tcp"
+		echo
+	fi
+}
+
 show_address() {
 	ip=$(hostname -I 2>/dev/null | awk '{ print $1 }')
 	address=http://${ip:-localhost}:$port
 	say "BeamServ-UI $("$BIN" version) läuft." "BeamServ-UI $("$BIN" version) is running."
 	echo
+	if [ "$role" = node ]; then
+		show_code
+		return
+	fi
 	if [ -f "$DATA/setup-code" ]; then
 		say "  Jetzt im Browser einrichten:  $address/#$(cat "$DATA/setup-code")" "  Set it up in your browser:  $address/#$(cat "$DATA/setup-code")"
 	else

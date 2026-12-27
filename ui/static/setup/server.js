@@ -4,11 +4,14 @@ import { t, translate } from '../lib/i18n.js';
 import { infoButton, link, paragraphs } from '../lib/info.js';
 import { eyeButton, plainField, stepper, toggle } from '../lib/inputs.js';
 import { folderStep } from './folder.js';
+import { connectMachine } from './machine.js';
 import { options } from './options.js';
 
 export const emptyServer = () => ({
   kind: '',
   dir: '',
+  node: '', // the machine it is on, empty for the one of the website
+  machine: '', // its name
   panel: { url: '', key: '', server: '', like: '' },
   database: { host: '', user: '', pass: '', name: 'panel' },
   options: { name: '', authKey: '', map: '', port: 30814, maxPlayers: 8, maxCars: 10, private: false },
@@ -88,24 +91,27 @@ const missingInfo = () =>
     ),
   );
 
-// ask(step, server) sends what is known so far to the API and returns the answer. done() runs at the end.
-export function serverSteps({ walk, ask, server, defaults, done }) {
+// ask(step, server) sends what is known so far to the API and returns the answer. connect(code) reaches another
+// machine and returns { ref, name, servers }. done() runs at the end, onpresent(id) if the server is there already.
+export function serverSteps({ walk, ask, connect, server, defaults, done, onpresent }) {
   let found = []; // servers the panel offers
+  let port = 0; // that is free on the chosen machine
+  const connected = []; // machines that were added right now
 
-  const kindButton = (kind, symbol, title, line, problem) =>
+  const kindButton = (kind, symbol, title, line) =>
     h(
       'button.mode',
       {
         type: 'button',
-        disabled: !!problem,
         onclick: () => {
           server.kind = kind;
-          walk().go(kind === 'local' ? 'options' : 'panel');
+          Object.assign(server, { node: '', machine: '', dir: '' });
+          walk().go(kind === 'local' ? 'where' : 'panel');
         },
       },
       icon(symbol),
       h('b', {}, title),
-      h('small', {}, problem || line),
+      h('small', {}, line),
       icon('chevron-right', 'next'),
     );
 
@@ -120,7 +126,6 @@ export function serverSteps({ walk, ask, server, defaults, done }) {
           'rocket',
           t('New server'),
           t('BeamServ-UI downloads the BeamMP server and runs it itself.'),
-          translate(defaults().unsupported),
         ),
         kindButton(
           'pterodactyl',
@@ -130,9 +135,46 @@ export function serverSteps({ walk, ask, server, defaults, done }) {
         ),
       ),
 
+    // On which machine a new server is going to run
+    where() {
+      const other = 'other';
+      const machines = [...(defaults().machines || []), ...connected];
+      const problem = translate(defaults().unsupported);
+      let chosen = server.node || (problem ? other : '');
+      const connecting = h('div', {}, connectMachine(connect, joined));
+      const choose = id => {
+        chosen = id;
+        connecting.hidden = id !== other;
+      };
+      async function joined(machine) {
+        if (!machines.some(({ id }) => id === machine.ref)) connected.push({ ...machine, id: machine.ref });
+        Object.assign(server, { node: machine.ref, machine: machine.name });
+        walk().redraw();
+      }
+      const list = options(
+        [
+          { id: '', icon: 'monitor', name: t('This machine'), detail: problem, disabled: !!problem },
+          ...machines.map(({ id, name }) => ({ id, icon: 'server', name })),
+          { id: other, icon: 'plus', name: t('Another machine') },
+        ],
+        chosen,
+        choose,
+      );
+      choose(chosen);
+      return walk().form('server', t('Where should it run?'), [list.el, connecting], async () => {
+        if (chosen === other) throw new Error(t('Connect the machine first'));
+        const name = machines.find(({ id }) => id === chosen)?.name || '';
+        Object.assign(server, { node: chosen, machine: name });
+        const there = chosen ? await ask('defaults', server) : defaults();
+        if (there.unsupported) throw new Error(translate(there.unsupported));
+        port = there.port;
+        walk().go('options');
+      });
+    },
+
     options() {
       const wanted = server.options;
-      wanted.port = defaults().port;
+      wanted.port = port;
       const isPrivate = toggle(t('Private, not in the server list'), on => void (wanted.private = on), {
         icon: 'eye-off',
       });
@@ -209,7 +251,7 @@ export function serverSteps({ walk, ask, server, defaults, done }) {
           const free = found.filter(({ used }) => !used);
           if (!free.some(({ id }) => id === server.panel.server)) {
             server.panel.server = free.length === 1 ? free[0].id : '';
-            server.dir = '';
+            Object.assign(server, { node: '', machine: '', dir: '' });
           }
           walk().go('choose');
         },
@@ -229,7 +271,7 @@ export function serverSteps({ walk, ask, server, defaults, done }) {
         })),
         server.panel.server,
         id => {
-          if (server.panel.server !== id) server.dir = '';
+          if (server.panel.server !== id) Object.assign(server, { node: '', machine: '', dir: '' });
           server.panel.server = id;
         },
       );
@@ -248,7 +290,7 @@ export function serverSteps({ walk, ask, server, defaults, done }) {
       );
     },
 
-    folder: () => folderStep({ walk, ask, server, next: done }),
+    folder: () => folderStep({ walk, ask, connect, server, next: done, onpresent }),
   };
 }
 

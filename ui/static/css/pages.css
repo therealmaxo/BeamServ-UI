@@ -1347,6 +1347,8 @@ div.side:last-child {
 }
 
 .choice {
+  flex-wrap: wrap;
+  gap: 4px 12px;
   min-height: 56px;
 }
 

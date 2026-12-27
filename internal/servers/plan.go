@@ -1,6 +1,7 @@
 package servers
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net"
@@ -80,7 +81,7 @@ func (p Plan) remember(dataDir string) error {
 	}
 	defer db.Close()
 	return errors.Join(
-		db.Set(settingName, p.Options.Name),
+		db.Set(settingName, cmp.Or(p.Options.Name, nameIn(p.Dir))),
 		db.Set(settingGameOwner, p.GameOwner),
 		db.Set(settingRunning, p.Kind == config.Local),
 	)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -15,7 +16,6 @@ import (
 	"github.com/therealmaxo/BeamServ-UI/internal/auth"
 	"github.com/therealmaxo/BeamServ-UI/internal/game"
 	"github.com/therealmaxo/BeamServ-UI/internal/i18n"
-	"github.com/therealmaxo/BeamServ-UI/internal/servers"
 	"github.com/therealmaxo/BeamServ-UI/internal/store"
 )
 
@@ -49,14 +49,23 @@ func newSetup(s *Site) (*setup, error) {
 	u.routes.HandleFunc("GET /api/hello", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusOK, map[string]bool{"setup": true})
 	})
-	u.handle("defaults", func(setupInput) (any, error) { return defaults(), nil })
-	u.handle("panel", func(in setupInput) (any, error) { return s.panelServers(in.Server) })
-	u.handle("folder", func(in setupInput) (any, error) { return s.checkFolder(in.Server) })
-	u.handle("find", func(in setupInput) (any, error) { return s.findFolders(in.Server) })
-	u.handle("browse", func(in setupInput) (any, error) { return browse(in.Server) })
-	u.handle("database", func(in setupInput) (any, error) { return nil, s.checkDatabase(in.Server) })
+	u.handle("defaults", func(ctx context.Context, in setupInput) (any, error) {
+		return s.there(ctx, "defaults", in.Server, func(serverInput) (any, error) { return defaults(), nil })
+	})
+	u.handle("panel", func(_ context.Context, in setupInput) (any, error) { return s.panelServers(in.Server) })
+	u.handle("folder", func(ctx context.Context, in setupInput) (any, error) {
+		return s.there(ctx, "folder", in.Server, s.checkFolder)
+	})
+	u.handle("find", func(ctx context.Context, in setupInput) (any, error) {
+		return s.there(ctx, "find", in.Server, func(in serverInput) (any, error) { return s.findFolders(in) })
+	})
+	u.handle("browse", func(ctx context.Context, in setupInput) (any, error) {
+		return s.there(ctx, "browse", in.Server, browse)
+	})
+	u.handle("node", u.reachNode)
+	u.handle("database", func(_ context.Context, in setupInput) (any, error) { return nil, s.checkDatabase(in.Server) })
 	u.handle("finish", u.finish)
-	u.handle("progress", func(setupInput) (any, error) { return u.install.progress(), nil })
+	u.handle("progress", func(context.Context, setupInput) (any, error) { return u.install.progress(), nil })
 	u.routes.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { refuse(w, refusal{428, "Not set up yet"}) })
 	return u, nil
 }
@@ -93,7 +102,7 @@ func (u *setup) check(code string) error {
 	return nil
 }
 
-func (u *setup) handle(step string, do func(setupInput) (any, error)) {
+func (u *setup) handle(step string, do func(context.Context, setupInput) (any, error)) {
 	u.routes.HandleFunc("POST /api/setup/"+step, func(w http.ResponseWriter, r *http.Request) {
 		answer, err := u.answer(step, do, w, r)
 		if err != nil {
@@ -107,7 +116,7 @@ func (u *setup) handle(step string, do func(setupInput) (any, error)) {
 	})
 }
 
-func (u *setup) answer(step string, do func(setupInput) (any, error), w http.ResponseWriter, r *http.Request) (any, error) {
+func (u *setup) answer(step string, do func(context.Context, setupInput) (any, error), w http.ResponseWriter, r *http.Request) (any, error) {
 	if u.site.config.Ready() && step != "progress" {
 		return nil, errNotFound
 	}
@@ -118,11 +127,20 @@ func (u *setup) answer(step string, do func(setupInput) (any, error), w http.Res
 	if err := u.check(in.Code); err != nil {
 		return nil, err
 	}
-	return do(in)
+	return do(r.Context(), in)
+}
+
+// reachNode finds out whether the code of another machine works.
+func (u *setup) reachNode(ctx context.Context, in setupInput) (any, error) {
+	n, err := u.site.nodes.Reach(ctx, in.Server.Node)
+	if err != nil {
+		return nil, elsewhere(err)
+	}
+	return n.Info(), nil
 }
 
 // finish checks everything and installs the first server in the background.
-func (u *setup) finish(in setupInput) (any, error) {
+func (u *setup) finish(_ context.Context, in setupInput) (any, error) {
 	s := u.site
 	name, err := cleanName(in.Name)
 	if err != nil {
@@ -141,7 +159,7 @@ func (u *setup) finish(in setupInput) (any, error) {
 	if !i18n.Known(in.Language) {
 		in.Language = i18n.English
 	}
-	plan, err := s.planOf(in.Server)
+	add, err := s.add(in.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -150,21 +168,24 @@ func (u *setup) finish(in setupInput) (any, error) {
 			return nil, err
 		}
 	}
-	return nil, u.install.start(func(ctx context.Context, progress game.Progress) (*servers.Server, error) {
+	return nil, u.install.start(func(ctx context.Context, progress game.Progress) (string, error) {
 		account, err := u.createOwner(name, in.Password)
 		if err != nil {
-			return nil, err
+			return "", err
 		}
 		if err := s.db.Set(settingTitle, title); err != nil {
-			return nil, err
+			return "", err
 		}
 		if err := s.db.Set(settingLanguage, in.Language); err != nil {
-			return nil, err
+			return "", err
 		}
-		server, err := s.servers.Add(ctx, plan, progress)
-		if server == nil { // the next attempt may use another name
+		server, err := add(ctx, progress)
+		if server == "" { // the next attempt may use another name
 			s.db.DeleteAccount(account)
-			return nil, err
+			return "", err
+		}
+		if err != nil {
+			slog.Warn("the first server", "error", err)
 		}
 		os.Remove(u.codeFile())
 		return server, s.useDatabase(in.Server.Database)

@@ -6,7 +6,7 @@ BeamServ-UI can manage a BeamMP server that already runs in your Pterodactyl pan
 
 ## What you need
 
-- **The same machine as Wings**, the node the game server runs on. BeamServ-UI needs the server folder, usually `/var/lib/pterodactyl/volumes/<server ID>`. A mounted folder (NFS, SMB) works as well.
+- **Access to the server folder**, usually `/var/lib/pterodactyl/volumes/<server ID>`. Install BeamServ-UI on the machine with Wings, or only its [small service](configuration.md#game-servers-on-other-machines) if the website runs elsewhere. A mounted folder (NFS, SMB) works as well.
 - **A client API key:** in the panel, click your account at the top right, open **API Credentials** and create a key. It starts with `ptlc_`. The key can do what your account can do. Safest is a panel user of its own, added to the server as a subuser with the rights *console*, *start*, *stop*, *restart* and *files* (read and edit).
 
 ## Install

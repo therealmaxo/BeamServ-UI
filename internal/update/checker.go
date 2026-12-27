@@ -53,11 +53,13 @@ type Checker struct {
 	Source  Source
 	// Restart ends the program so that the new version starts.
 	Restart func()
+	// Others updates the machines that belong to this website, if there are any.
+	Others func(context.Context)
 
 	way     string
 	dataDir string
 	site    *store.Site
-	center  *notify.Center
+	center  servers.Messenger
 	servers *servers.Manager
 
 	mu     sync.Mutex
@@ -66,7 +68,7 @@ type Checker struct {
 	err    error
 }
 
-func NewChecker(p Program, dataDir string, site *store.Site, center *notify.Center, m *servers.Manager, restart func()) *Checker {
+func NewChecker(p Program, dataDir string, site *store.Site, center servers.Messenger, m *servers.Manager, restart func()) *Checker {
 	return &Checker{Program: p, Source: GitHub, Restart: restart, way: way(), dataDir: dataDir, site: site, center: center, servers: m}
 }
 
@@ -139,11 +141,21 @@ func (c *Checker) Run(ctx context.Context) {
 }
 
 func (c *Checker) installAll(ctx context.Context) {
+	if c.Others != nil {
+		c.Others(ctx)
+	}
 	c.updateGameServers(ctx)
 	if s := c.Status(); s.Available && (s.Way == BySelf || s.Way == ByService) && s.Version != "dev" {
 		if err := c.Install(ctx); err != nil {
 			slog.Warn("automatic update", "error", err)
 		}
+	}
+}
+
+// InstallQuietly looks for new versions and installs them, unless somebody plays.
+func (c *Checker) InstallQuietly(ctx context.Context) {
+	if c.Check(ctx); c.nobodyPlays() {
+		c.installAll(ctx)
 	}
 }
 

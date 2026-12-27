@@ -1,15 +1,13 @@
 // The step that finds the folder of a game server, or lets somebody choose it.
 import { iconButton, wideButton } from '../lib/buttons.js';
-import { copy } from '../lib/copy.js';
-import { h, icon } from '../lib/dom.js';
+import { h, icon, text } from '../lib/dom.js';
 import { plural, t, translate } from '../lib/i18n.js';
 import { infoButton, paragraphs } from '../lib/info.js';
 import { plainField } from '../lib/inputs.js';
 import { toast } from '../lib/toast.js';
+import { code, connectMachine } from './machine.js';
 import { options } from './options.js';
 
-const INSTALL =
-  'curl -fsSL https://raw.githubusercontent.com/therealmaxo/BeamServ-UI/main/install.sh | sudo sh';
 const VOLUMES = '/var/lib/pterodactyl/volumes';
 
 const folderInfo = () =>
@@ -21,28 +19,19 @@ const folderInfo = () =>
       t(
         'Pterodactyl keeps them under /var/lib/pterodactyl/volumes, in a folder with the long ID of the server.',
       ),
+      t('If they are on another machine, you can also share the folder in your network and choose it here.'),
     ),
   );
 
-// Something to enter elsewhere, with a button to copy it
-function code(line) {
-  const text = h('pre.selectable', {}, line);
-  return h(
-    'div.code',
-    {},
-    text,
-    iconButton('copy', t('Copy'), () => copy(line, text), 'small'),
-  );
-}
-
 const modCount = mods => plural(mods, '{n} mod', '{n} mods');
 
-// ask(step, server) sends what is known so far. next(mods) runs with a folder that fits.
-export function folderStep({ walk, ask, server, next }) {
+// ask(step, server) sends what is known so far, connect(code) reaches another machine. next() runs with a folder
+// that fits, onpresent(id) if the server is managed on that machine already.
+export function folderStep({ walk, ask, connect, server, next, onpresent }) {
   const id = server.panel.server;
   const results = h('div.list.gaps');
   const note = h('p.hint.found');
-  const reason = h('div.reason', { hidden: true }); // why nothing was found, and what to do
+  const reason = h('div.list.gaps', { hidden: true }); // why nothing was found, and what to do
   const input = h('input', {
     placeholder: `${VOLUMES}/…`,
     'aria-label': t('Folder of the server'),
@@ -56,6 +45,14 @@ export function folderStep({ walk, ask, server, next }) {
     'p.hint',
     {},
     t('You are looking for the folder {x}. In it are ServerConfig.toml and Resources.', { x: id }),
+  );
+  const place = h('span.lbl');
+  const machine = h(
+    'div.row.machine',
+    { hidden: true },
+    icon('server'),
+    place,
+    iconButton('x', t('This machine'), () => useMachine('', ''), 'small'),
   );
   const byHand = h('div.list.gaps', { hidden: true }, wanted, plainField('folder', input));
   const other = wideButton('folder', t('Choose the folder yourself'), () => openByHand(), 'ghost');
@@ -83,6 +80,24 @@ export function folderStep({ walk, ask, server, next }) {
     },
   });
   byHand.append(browser.el);
+
+  // Looks on another machine from now on, or on this one again without a name
+  function useMachine(node, name) {
+    Object.assign(server, { node, machine: name, dir: '' });
+    showMachine();
+    return search();
+  }
+
+  function showMachine() {
+    machine.hidden = !server.node;
+    text(place, t('On {x}', { x: server.machine }));
+  }
+
+  async function connected({ ref, name, servers }) {
+    const present = servers.find(({ panelId }) => panelId === id);
+    if (present && onpresent) onpresent(present.id);
+    else await useMachine(ref, name);
+  }
 
   function openByHand() {
     other.hidden = true;
@@ -117,6 +132,10 @@ export function folderStep({ walk, ask, server, next }) {
     });
     clearTimeout(patience);
     if (mine !== asked) return;
+    if (answer.machine) {
+      Object.assign(server, { node: answer.machine, machine: answer.machineName });
+      showMachine();
+    }
     const all = answer.folders || [];
     const sure = all.filter(folder => folder.sure && !folder.used);
     // What surely belongs to this server makes all others uninteresting
@@ -140,6 +159,7 @@ export function folderStep({ walk, ask, server, next }) {
     if (sure.some(folder => folder.problem)) say('circle-alert', translate(sure[0].problem));
     else if (sure.length) say('badge-check', t('Found. Everything fits.'));
     else if (free.length) say('search', t('None has the ID of the server. Is it one of these?'));
+    else if (server.node) say('search', t('The folder is not on {x}.', { x: server.machine }));
     else say('search', t('The folder is not on this machine.'));
     explain = sure.length ? null : () => showReason(answer);
     if (!free.length) explain?.();
@@ -151,7 +171,7 @@ export function folderStep({ walk, ask, server, next }) {
   // Says why the folder was not found and what to do about it.
   function showReason({ locked, unlock, docker, node, address }) {
     if (locked) say('lock', t('BeamServ-UI may not open {x}', { x: locked[0] }));
-    const machine = [node, address && `(${address})`].filter(Boolean).join(' ');
+    const where = [node, address && `(${address})`].filter(Boolean).join(' ');
     const lines = locked
       ? unlock
         ? [
@@ -167,28 +187,29 @@ export function folderStep({ walk, ask, server, next }) {
             code(`- ${VOLUMES}:${VOLUMES}`),
           ]
         : [
-            machine
-              ? t('The server runs on another machine: {x}. BeamServ-UI has to run there as well.', {
-                  x: machine,
-                })
-              : t('The server runs on another machine. BeamServ-UI has to run there as well.'),
-            t('Install it there with this command, then open the address that it shows:'),
-            code(INSTALL),
-            t('Or share this folder in your network and choose it here:'),
-            code(`${VOLUMES}/${id}`),
+            where
+              ? t('The server runs on another machine: {x}.', { x: where })
+              : t('The server runs on another machine.'),
           ];
+    const again = wideButton('refresh-cw', t('Search again'), search);
     reason.replaceChildren(
-      ...lines.map(line => (typeof line === 'string' ? h('p', {}, line) : line)),
-      wideButton('refresh-cw', t('Search again'), search),
+      h(
+        'div.reason',
+        {},
+        ...lines.map(line => (typeof line === 'string' ? h('p', {}, line) : line)),
+        (locked || docker) && again,
+      ),
     );
+    if (!locked) reason.append(connectMachine(connect, connected));
     reason.hidden = false;
   }
 
+  showMachine();
   search();
   return walk().form(
     'folder',
     t('Where are its files?'),
-    [h('div.withinfo', {}, note, folderInfo()), results, reason, other, byHand],
+    [machine, h('div.withinfo', {}, note, folderInfo()), results, reason, other, byHand],
     async () => {
       await searching; // whoever is quick does not have to wait and press again
       if (!server.dir.trim()) throw new Error(t('Choose a folder first'));

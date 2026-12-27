@@ -6,7 +6,7 @@ BeamServ-UI kann einen BeamMP-Server verwalten, der schon in deinem Pterodactyl-
 
 ## Was du brauchst
 
-- **Dieselbe Maschine wie Wings**, also die Node, auf der der Spielserver läuft. BeamServ-UI braucht den Ordner des Servers, meistens `/var/lib/pterodactyl/volumes/<Server-ID>`. Ein eingebundener Ordner (NFS, SMB) geht auch.
+- **Zugriff auf den Ordner des Servers**, meistens `/var/lib/pterodactyl/volumes/<Server-ID>`. Installiere BeamServ-UI auf der Maschine mit Wings, oder dort nur den [kleinen Dienst](configuration.md#game-servers-on-other-machines) (Englisch), wenn die Website woanders läuft. Ein eingebundener Ordner (NFS, SMB) geht auch.
 - **Einen Client-API-Key:** Im Panel oben rechts auf dein Konto klicken, **API Credentials** öffnen und einen Key anlegen. Er beginnt mit `ptlc_`. Der Key darf alles, was dein Konto darf. Am sichersten ist ein eigener Panel-Benutzer, der nur als Subuser am Server hängt, mit den Rechten *Konsole*, *Start*, *Stop*, *Neustart* und *Dateien* (lesen und bearbeiten).
 
 ## Installieren

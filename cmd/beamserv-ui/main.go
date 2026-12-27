@@ -2,7 +2,9 @@
 package main
 
 import (
+	"cmp"
 	"context"
+	"crypto/tls"
 	"errors"
 	"flag"
 	"fmt"
@@ -16,8 +18,11 @@ import (
 	"syscall"
 	"time"
 
+	"golang.org/x/term"
+
 	"github.com/therealmaxo/BeamServ-UI/internal/auth"
 	"github.com/therealmaxo/BeamServ-UI/internal/config"
+	"github.com/therealmaxo/BeamServ-UI/internal/node"
 	"github.com/therealmaxo/BeamServ-UI/internal/program"
 	"github.com/therealmaxo/BeamServ-UI/internal/store"
 	"github.com/therealmaxo/BeamServ-UI/internal/update"
@@ -32,6 +37,10 @@ const usage = `BeamServ-UI %s
 
   beamserv-ui [--data FOLDER] [--listen :3010]   starts the website
   beamserv-ui [--data FOLDER] passwd NAME        sets a new password for an account
+  beamserv-ui [--data FOLDER] [--listen :3011] node
+                                                 runs without a website, for one on another machine
+  beamserv-ui [--data FOLDER] node code [ADDRESS]
+                                                 shows the code that connects it with the website
   beamserv-ui update                             installs the newest version
   beamserv-ui healthy                            tells whether the website answers, for Docker
   beamserv-ui version                            shows the version
@@ -46,6 +55,8 @@ func main() {
 	switch flag.Arg(0) {
 	case "":
 		err = serve(*data, *listen)
+	case "node":
+		err = serveNode(*data, *listen, flag.Arg(1), flag.Arg(2))
 	case "version":
 		fmt.Println(version)
 	case "update":
@@ -84,6 +95,34 @@ func serve(dataDir, listen string) error {
 	return program.StartAgain()
 }
 
+func serveNode(dataDir, listen, order, address string) error {
+	switch order {
+	case "":
+	case "code":
+		code, err := program.NodeCode(dataDir, listen, address)
+		if err == nil {
+			fmt.Println(code)
+		}
+		return err
+	default:
+		return errors.New("unknown command")
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	again, err := program.RunNode(ctx, program.Options{Name: name, Version: version, DataDir: dataDir, Listen: listen, Ready: showCode})
+	if err != nil || !again {
+		return err
+	}
+	return program.StartAgain()
+}
+
+// showCode prints the code, but only for somebody who is there. It must not end up in a log.
+func showCode(_, code string) {
+	if term.IsTerminal(int(os.Stdout.Fd())) {
+		fmt.Printf("\n  Code:   %s\n\n", code)
+	}
+}
+
 // showSetup prints the link to the setup, as long as that is not done.
 func showSetup(listen, code string) {
 	if code == "" {
@@ -117,18 +156,12 @@ func checkHealth(dataDir, listen string) error {
 	if err != nil {
 		return err
 	}
-	if listen != "" {
-		settings.Listen = listen
+	// Nobody but this machine is asked, so the certificate of a node does not matter
+	client := http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
+	answer, err := client.Get(healthAddress("http", cmp.Or(listen, settings.Listen, ":3010")))
+	if err != nil || answer.StatusCode == http.StatusBadRequest { // how a node answers to that
+		answer, err = client.Get(healthAddress("https", cmp.Or(listen, settings.Listen, ":"+node.Port)))
 	}
-	host, port, err := net.SplitHostPort(settings.Listen)
-	if err != nil {
-		return err
-	}
-	if ip := net.ParseIP(host); host == "" || ip.IsUnspecified() {
-		host = "localhost"
-	}
-	client := http.Client{Timeout: 5 * time.Second}
-	answer, err := client.Get("http://" + net.JoinHostPort(host, port) + "/healthz")
 	if err != nil {
 		return err
 	}
@@ -137,6 +170,14 @@ func checkHealth(dataDir, listen string) error {
 		return errors.New(answer.Status)
 	}
 	return nil
+}
+
+func healthAddress(scheme, listen string) string {
+	host, port, _ := net.SplitHostPort(listen)
+	if ip := net.ParseIP(host); host == "" || ip.IsUnspecified() {
+		host = "localhost"
+	}
+	return scheme + "://" + net.JoinHostPort(host, port) + "/healthz"
 }
 
 // installUpdate is also what the systemd unit beamserv-ui-update runs.

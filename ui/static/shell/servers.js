@@ -74,7 +74,7 @@ export function serverSwitch({ onswitch, onadd }) {
         },
       },
       h('i.status', { class: STATUS_LIGHT[server.status] || 'off' }),
-      h('span.lbl', {}, server.name),
+      h('span.lbl', {}, server.name, server.machine && h('small', {}, server.machine)),
       server.players > 0 && h('span.num', {}, icon('users'), server.players),
       server.id === current.id && icon('check'),
     );

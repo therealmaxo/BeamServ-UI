@@ -17,19 +17,25 @@ import (
 	"github.com/therealmaxo/BeamServ-UI/internal/store"
 )
 
+// Journal keeps who did what.
+type Journal interface{ Audit(store.AuditEntry) }
+
+// Messenger tells everybody who wants to know. It never blocks.
+type Messenger interface{ Send(notify.Message) }
+
 // Manager runs all servers from the configuration.
 type Manager struct {
 	ctx    context.Context // ends with the program
 	config *config.Config
-	site   *store.Site
-	center *notify.Center
+	site   Journal
+	center Messenger
 
 	mu      sync.Mutex
 	servers []*Server
 }
 
 // Start opens all servers. They stop when Close is called.
-func Start(ctx context.Context, c *config.Config, site *store.Site, center *notify.Center) (*Manager, error) {
+func Start(ctx context.Context, c *config.Config, site Journal, center Messenger) (*Manager, error) {
 	m := &Manager{ctx: ctx, config: c, site: site, center: center}
 	for _, server := range c.Servers() {
 		if twin := m.WithPanelID(server.Panel.Server); twin != nil {
@@ -141,10 +147,6 @@ func (m *Manager) Add(ctx context.Context, p Plan, progress game.Progress) (*Ser
 // Remove stops looking after a server. All of its files stay.
 func (m *Manager) Remove(s *Server) error {
 	m.mu.Lock()
-	if len(m.servers) < 2 {
-		m.mu.Unlock()
-		return errors.New("The last server cannot be removed")
-	}
 	if s.ID == config.FixedID {
 		m.mu.Unlock()
 		return errors.New("This server is set in docker-compose.yml. Remove it there")

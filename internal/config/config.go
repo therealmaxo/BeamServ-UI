@@ -48,6 +48,26 @@ func (s Server) ModDir() string     { return filepath.Join(s.Dir, "Resources", "
 func (s Server) StagingDir() string { return filepath.Join(s.Dir, ".staging") }
 func (s Server) TrashDir() string   { return filepath.Join(s.Dir, ".trash") }
 
+// Node is another machine that runs game servers, see package node.
+type Node struct {
+	ID        string       `json:"id"`
+	Name      string       `json:"name"`
+	Addresses []string     `json:"addresses"` // the one that worked last comes first
+	Key       string       `json:"key"`
+	Print     string       `json:"fingerprint"`
+	Panel     Panel        `json:"panel,omitzero"` // access that was used for the last server there, without a server
+	Servers   []NodeServer `json:"servers"`        // as last seen, so that they are known while the machine is off
+}
+
+// NodeServer is a game server on another machine.
+type NodeServer struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Kind    string `json:"kind"`
+	PanelID string `json:"panelId,omitempty"`
+	Console bool   `json:"console,omitempty"`
+}
+
 type Limits struct {
 	Upload      int64 // bytes of one uploaded or fetched file
 	Unpacked    int64 // bytes of one unpacked archive
@@ -64,11 +84,12 @@ type content struct {
 	Origin  string   `json:"origin,omitempty"`
 	PanelDB Database `json:"panelDatabase,omitzero"`
 	Servers []Server `json:"servers"`
+	Nodes   []Node   `json:"nodes,omitempty"`
 }
 
 type Config struct {
 	DataDir string
-	Listen  string
+	Listen  string // empty if nothing is set
 	Origin  string // fixed public address; empty means any
 	Title   string
 	Limits  Limits
@@ -91,9 +112,6 @@ func Load(dataDir string) (*Config, error) {
 		return nil, err
 	}
 	c.Listen = env("LISTEN", c.file.Listen)
-	if c.Listen == "" {
-		c.Listen = ":3010"
-	}
 	c.Origin = strings.TrimRight(env("ORIGIN", c.file.Origin), "/")
 	c.Title = env("TITLE", "")
 	if key, server := env("PANEL_KEY", ""), env("SERVER_UUID", ""); key != "" && server != "" {
@@ -115,7 +133,7 @@ func Load(dataDir string) (*Config, error) {
 }
 
 // Ready tells whether the setup is done.
-func (c *Config) Ready() bool { return len(c.Servers()) > 0 }
+func (c *Config) Ready() bool { return len(c.Servers())+len(c.Nodes()) > 0 }
 
 // Secure tells whether the website is only reachable over HTTPS.
 func (c *Config) Secure() bool { return strings.HasPrefix(c.Origin, "https://") }
@@ -141,6 +159,30 @@ func (c *Config) AddServer(s Server) error {
 func (c *Config) RemoveServer(id string) error {
 	return c.change(func(f *content) {
 		f.Servers = slices.DeleteFunc(slices.Clone(f.Servers), func(s Server) bool { return s.ID == id })
+	})
+}
+
+func (c *Config) Nodes() []Node {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return slices.Clone(c.file.Nodes)
+}
+
+// SaveNode adds a machine or replaces what is known about it.
+func (c *Config) SaveNode(n Node) error {
+	return c.change(func(f *content) {
+		f.Nodes = slices.Clone(f.Nodes)
+		if i := slices.IndexFunc(f.Nodes, func(x Node) bool { return x.ID == n.ID }); i >= 0 {
+			f.Nodes[i] = n
+			return
+		}
+		f.Nodes = append(f.Nodes, n)
+	})
+}
+
+func (c *Config) RemoveNode(id string) error {
+	return c.change(func(f *content) {
+		f.Nodes = slices.DeleteFunc(slices.Clone(f.Nodes), func(n Node) bool { return n.ID == id })
 	})
 }
 

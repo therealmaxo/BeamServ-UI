@@ -36,8 +36,8 @@ type Server struct {
 	Feed *Feed
 
 	limits config.Limits
-	site   *store.Site
-	center *notify.Center
+	site   Journal
+	center Messenger
 	wake   chan struct{}
 	stop   context.CancelFunc
 	ended  sync.WaitGroup
@@ -49,7 +49,7 @@ type Server struct {
 	answered time.Duration // how long the last answer took, only for watch
 }
 
-func open(c config.Server, dataDir string, limits config.Limits, site *store.Site, center *notify.Center) (*Server, error) {
+func open(c config.Server, dataDir string, limits config.Limits, site Journal, center Messenger) (*Server, error) {
 	db, err := store.OpenServer(dataDir)
 	if err != nil {
 		return nil, err

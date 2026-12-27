@@ -201,12 +201,15 @@ type AuditEntry struct {
 
 const auditKeep = 5000
 
-// Audit never fails the action it records.
+// Audit never fails the action it records. Without a time it happened now.
 func (s *Site) Audit(e AuditEntry) {
+	if e.At == 0 {
+		e.At = time.Now().Unix()
+	}
 	if r := []rune(e.Detail); len(r) > 300 {
 		e.Detail = string(r[:300])
 	}
-	_, err := s.db.Exec("INSERT INTO audit(at,server,user,action,detail,ok) VALUES(?,?,?,?,?,?)", time.Now().Unix(), e.Server, e.User, e.Action, e.Detail, e.OK)
+	_, err := s.db.Exec("INSERT INTO audit(at,server,user,action,detail,ok) VALUES(?,?,?,?,?,?)", e.At, e.Server, e.User, e.Action, e.Detail, e.OK)
 	if err == nil {
 		_, err = s.db.Exec("DELETE FROM audit WHERE id <= (SELECT max(id) FROM audit) - ?", auditKeep)
 	}
@@ -225,6 +228,11 @@ func scanAudit(r scanner) (e AuditEntry, err error) {
 // Audits returns entries older than the one with the ID before, newest first.
 func (s *Site) Audits(before int64, limit int) ([]AuditEntry, error) {
 	return list(s.db, scanAudit, "SELECT "+auditColumns+" FROM audit WHERE id<? ORDER BY id DESC LIMIT ?", before, limit)
+}
+
+// AuditsAfter returns entries newer than the one with the ID after, oldest first.
+func (s *Site) AuditsAfter(after int64, limit int) ([]AuditEntry, error) {
+	return list(s.db, scanAudit, "SELECT "+auditColumns+" FROM audit WHERE id>? ORDER BY id LIMIT ?", after, limit)
 }
 
 // AuditsOf returns only entries about these servers and about the website itself.

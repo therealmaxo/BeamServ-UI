@@ -13,7 +13,7 @@ const signedOutCode = 4401
 
 // live sends everything about a server through a WebSocket, and changes as soon as they happen.
 func (s *Site) live(r *request) (any, error) {
-	if !s.sameOrigin(r.Request) {
+	if !s.isService && !s.sameOrigin(r.Request) {
 		return nil, errForbidden
 	}
 	socket, err := websocket.Accept(r.w, r.Request, &websocket.AcceptOptions{InsecureSkipVerify: true}) // the origin is checked above
@@ -35,7 +35,7 @@ func (s *Site) live(r *request) (any, error) {
 		case update := <-mine.Updates:
 			err = withTimeout(ctx, func(ctx context.Context) error { return socket.Write(ctx, websocket.MessageText, update) })
 		case <-check.C:
-			user := s.auth.Session(s.token(r.Request))
+			user := s.identify(r.Request)
 			if user == nil || !user.Sees(r.server.ID) || s.servers.Get(r.server.ID) != r.server {
 				socket.Close(signedOutCode, "")
 				return nil, errAnswered

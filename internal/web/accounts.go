@@ -81,7 +81,7 @@ func (s *Site) saveAccount(r *request) (any, error) {
 func (s *Site) cleanRights(input map[string][]string) (map[string][]string, error) {
 	rights := map[string][]string{}
 	for server, list := range input {
-		if s.servers.Get(server) == nil {
+		if !s.knows(server) {
 			continue // was removed in the meantime
 		}
 		for _, right := range list {

@@ -14,6 +14,7 @@ import (
 
 	"github.com/therealmaxo/BeamServ-UI/internal/auth"
 	"github.com/therealmaxo/BeamServ-UI/internal/config"
+	"github.com/therealmaxo/BeamServ-UI/internal/node"
 	"github.com/therealmaxo/BeamServ-UI/internal/notify"
 	"github.com/therealmaxo/BeamServ-UI/internal/pterodactyl"
 	"github.com/therealmaxo/BeamServ-UI/internal/servers"
@@ -29,6 +30,10 @@ type Site struct {
 	servers *servers.Manager
 	center  *notify.Center
 	updates *update.Checker
+	nodes   *node.Manager // other machines
+
+	identify  func(*http.Request) *auth.User // who is asking, or nil
+	isService bool                           // belongs to a website on another machine, see Service
 
 	setup    *setup
 	adding   installation
@@ -37,8 +42,9 @@ type Site struct {
 	uploads  uploads
 }
 
-func New(c *config.Config, db *store.Site, a *auth.Auth, m *servers.Manager, center *notify.Center, updates *update.Checker) (*Site, error) {
-	s := &Site{config: c, db: db, auth: a, servers: m, center: center, updates: updates, routes: http.NewServeMux()}
+func New(c *config.Config, db *store.Site, a *auth.Auth, m *servers.Manager, center *notify.Center, updates *update.Checker, nodes *node.Manager) (*Site, error) {
+	s := &Site{config: c, db: db, auth: a, servers: m, center: center, updates: updates, nodes: nodes, routes: http.NewServeMux()}
+	s.identify = func(r *http.Request) *auth.User { return s.auth.Session(s.token(r)) }
 	s.uploads.open = map[string]*upload{}
 	s.throttle.set(s.downloadRate())
 	if err := s.connectPanel(); err != nil {
@@ -61,7 +67,7 @@ func (s *Site) connectPanel() error {
 	if database.Host == "" {
 		return nil
 	}
-	accounts, err := pterodactyl.OpenAccounts(database, s.config.Servers)
+	accounts, err := pterodactyl.OpenAccounts(database, s.everyServer)
 	if err != nil {
 		return err
 	}
@@ -105,16 +111,26 @@ func (s *Site) route() {
 	s.handle("POST /api/channels/test", owner, s.testChannel)
 	s.handle("DELETE /api/channels/{id}", owner, s.deleteChannel)
 
+	s.handle("GET /api/nodes", owner, s.listNodes)
+	s.handle("POST /api/nodes", owner, s.addNode)
+	s.handle("DELETE /api/nodes/{id}", owner, s.removeNode)
+	s.handle("POST /api/nodes/{id}/update", owner, s.updateNode)
+
 	s.handle("GET /api/servers", anybody, s.listServers)
 	s.handle("GET /api/adding", owner, s.addingDefaults)
+	s.handle("POST /api/adding/defaults", owner, s.addingDefaultsThere)
 	s.handle("POST /api/adding/panel", owner, s.addingPanel)
 	s.handle("POST /api/adding/folder", owner, s.addingFolder)
 	s.handle("POST /api/adding/find", owner, s.addingFind)
 	s.handle("POST /api/adding/browse", owner, s.addingBrowse)
 	s.handle("POST /api/adding/start", owner, s.addingStart)
 	s.handle("GET /api/adding/progress", owner, s.addingProgress)
-	s.handle("DELETE /api/servers/{server}", owner, s.removeServer)
+	s.handle(removing, owner, s.removeServer)
+	s.routeServers()
+}
 
+// routeServers holds everything about one game server. If that is on another machine, the same routes there answer.
+func (s *Site) routeServers() {
 	s.handle("GET /api/servers/{server}/live", anybody, s.live)
 	s.handle("POST /api/servers/{server}/command", anybody, s.command)
 	s.handle("POST /api/servers/{server}/power", anybody, s.power)
@@ -140,12 +156,19 @@ func (s *Site) route() {
 	s.handle("DELETE /api/servers/{server}/sources/{id}", owner, s.deleteSource)
 }
 
+// removing is the only route about a server that the website answers itself, even if the server is elsewhere.
+const removing = "DELETE /api/servers/{server}"
+
 // request is a request by somebody who is signed in and has the right for it.
 type request struct {
 	*http.Request
-	w      http.ResponseWriter
-	user   *auth.User
-	server *servers.Server // only on routes with {server}
+	w    http.ResponseWriter
+	user *auth.User
+
+	// Only on routes with {server}
+	serverID string
+	server   *servers.Server // nil if it is on another machine
+	node     *node.Node      // that machine
 }
 
 type handler func(r *request) (answer any, err error)
@@ -174,19 +197,25 @@ func (s *Site) handle(pattern, right string, h handler) {
 }
 
 func (s *Site) call(h handler, right string, w http.ResponseWriter, r *http.Request) (any, error) {
-	user := s.auth.Session(s.token(r))
+	user := s.identify(r)
 	if user == nil {
 		return nil, errSignedOut
 	}
 	ask := &request{Request: r, w: w, user: user}
 	if id := r.PathValue("server"); id != "" {
-		ask.server = s.servers.Get(id)
-		if ask.server == nil || !user.Sees(id) {
+		ask.serverID, ask.server = id, s.servers.Get(id)
+		if ask.server == nil {
+			ask.node, _ = s.nodes.Server(id)
+		}
+		if ask.server == nil && ask.node == nil || !user.Sees(id) {
 			return nil, errNotFound
 		}
 	}
 	if !ask.may(right) {
 		return nil, errForbidden
+	}
+	if ask.node != nil && r.Pattern != removing {
+		return nil, s.forward(ask)
 	}
 	return h(ask)
 }
@@ -198,8 +227,8 @@ func (r *request) may(right string) bool {
 		return true
 	case right == owner:
 		return false
-	case r.server != nil:
-		return r.user.Can(r.server.ID, right)
+	case r.serverID != "":
+		return r.user.Can(r.serverID, right)
 	}
 	for id := range r.user.Rights {
 		if r.user.Can(id, right) {

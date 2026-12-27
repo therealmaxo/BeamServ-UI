@@ -11,6 +11,7 @@ import { wait } from '../lib/motion.js';
 import { me } from '../lib/state.js';
 import { segment, textOptions } from '../lib/tabs.js';
 import { toast } from '../lib/toast.js';
+import { machinesPanel } from './machines.js';
 
 export const REPOSITORY = 'https://github.com/therealmaxo/BeamServ-UI';
 
@@ -84,6 +85,7 @@ export function websiteView() {
     if (await post('site', { language: code }, t('Saved'))) language.set(code);
   });
   const updates = updatesPanel();
+  const machines = machinesPanel();
   return {
     el: h(
       'div.duo.always',
@@ -97,6 +99,7 @@ export function websiteView() {
         choice('bell', t('Language of notifications'), language),
       ),
       updates.el,
+      machines.el,
     ),
     async load() {
       const site = await attempt(api('site'));
@@ -105,6 +108,7 @@ export function websiteView() {
       rate.set(site.rate);
       language.set(site.language);
       updates.show(site.update);
+      machines.load(site.update.version);
     },
   };
 }

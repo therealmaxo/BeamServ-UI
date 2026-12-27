@@ -19,6 +19,14 @@ export async function showAdding(onadded) {
     ...serverSteps({
       walk: () => walk,
       ask: (step, server) => api('adding/' + step, server),
+      async connect(code) {
+        const machine = await api('nodes', { code });
+        return { ...machine, ref: machine.id };
+      },
+      onpresent: id => {
+        closeSheet();
+        onadded(id);
+      },
       server,
       defaults: () => defaults,
       done: () => walk.go('last'),
@@ -55,7 +63,7 @@ export async function showAdding(onadded) {
     steps,
     path: () => [
       'kind',
-      ...(server.kind === 'local' ? ['options'] : ['panel', 'choose', 'folder']),
+      ...(server.kind === 'local' ? ['where', 'options'] : ['panel', 'choose', 'folder']),
       'last',
       'run',
     ],

@@ -38,11 +38,11 @@ const TECHNICAL = [
   /^[A-Z0-9_]+$/,
   /^(X|MIME|[A-Z][a-z]+)(-[A-Z][a-zA-Z]*)+$/, // Content-Type
   /\.(exe|toml|lua|json)$|^BeamMP-Server|\/$|\\r\\n|^[A-Z][a-z]+:$|_64$|\.arm64$/,
-  /^(Accept|Authorization|Badger|Bearer|Basic|Cookie|Date|Depth|From|Origin|Prefer|Range|Subject|To|Vary) ?$/,
+  /^(Accept|Authorization|Badger|Bearer|Basic|Cookie|Date|Depth|From|Origin|Prefer|Quiet|Range|Referer|Subject|To|Upgrade|Vary) ?$/,
   /^(ETag|Server-Name|Vehicles|Brand|Resources|Client|Freeroam|Ae|Oe|Ue|Deflate64|GetProcessMemoryInfo|XMLHttpRequest)$/,
   /^CEI[A-Z]\w+$|^(Name|Description|Map|MaxPlayers|MaxCars|Private|Debug)$/,
   /^(Cobalt Essentials.*|WebBridge.*|BeamMP|BeamMP Server|BeamServ-UI|BeamServ-UI: .*|Setup|Guest|PK.*|Rar!.*|Error:|Installed|Snow_menu|ToD|Changed\.|New password.*)$/,
-  /^(This is the newest version already\.|BeamServ-UI is running)$/, // only printed in the console
+  /^(This is the newest version already\.|BeamServ-UI is running|The service of BeamServ-UI is running|BSUI1-|PRIVATE KEY)$/, // only printed in the console
 ];
 const messages = new Set();
 for (const program of programs) {

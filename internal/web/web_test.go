@@ -18,6 +18,7 @@ import (
 
 	"github.com/therealmaxo/BeamServ-UI/internal/auth"
 	"github.com/therealmaxo/BeamServ-UI/internal/config"
+	"github.com/therealmaxo/BeamServ-UI/internal/node"
 	"github.com/therealmaxo/BeamServ-UI/internal/notify"
 	"github.com/therealmaxo/BeamServ-UI/internal/servers"
 	"github.com/therealmaxo/BeamServ-UI/internal/store"
@@ -33,6 +34,7 @@ type testSite struct {
 	db      *store.Site
 	dir     string
 	servers *servers.Manager
+	center  *notify.Center
 }
 
 func newTestSite(t *testing.T, serverIDs ...string) *testSite {
@@ -70,7 +72,7 @@ func newTestSiteWith(t *testing.T, dir string, list ...config.Server) *testSite 
 	}
 	accounts := auth.New(db, func(string) {})
 	updates := update.NewChecker(update.Program{Version: "1.0.0"}, data, db, center, manager, func() {})
-	site, err := New(settings, db, accounts, manager, center, updates)
+	site, err := New(settings, db, accounts, manager, center, updates, node.Start(t.Context(), settings, db, center))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +82,7 @@ func newTestSiteWith(t *testing.T, dir string, list ...config.Server) *testSite 
 		manager.Close()
 		db.Close()
 	})
-	s := &testSite{t, server.URL, db, dir, manager}
+	s := &testSite{t, server.URL, db, dir, manager, center}
 	s.account("boss", true, nil)
 	return s
 }

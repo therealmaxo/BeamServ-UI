@@ -155,7 +155,6 @@ func everywhere(folders []string, id string, look func(dir string)) {
 
 var (
 	nameSetting = regexp.MustCompile(`(?m)^\s*Name\s*=\s*"((?:[^"\\]|\\.)*)"`)
-	nameColours = regexp.MustCompile(`\^[0-9a-fl-pr]`)
 )
 
 // nameIn reads how a server is called, as its folder often only has a long ID.
@@ -168,7 +167,7 @@ func nameIn(dir string) string {
 	if m == nil {
 		return ""
 	}
-	return strings.TrimSpace(nameColours.ReplaceAllString(strings.ReplaceAll(string(m[1]), `\"`, `"`), ""))
+	return strings.TrimSpace(colourCode.ReplaceAllString(strings.ReplaceAll(string(m[1]), `\"`, `"`), ""))
 }
 
 // ServerFolder turns what somebody chose into the folder of the server, if they are close to it: one
