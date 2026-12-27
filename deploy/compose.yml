@@ -10,11 +10,11 @@ services:
       - "30814:30814/udp"   # every further server needs its port here as well
     volumes:
       - data:/data
-      # An existing Pterodactyl server: mount its folder under the same path, then the setup finds it
-      # - /var/lib/pterodactyl/volumes/SERVER-ID:/var/lib/pterodactyl/volumes/SERVER-ID
+      # Existing Pterodactyl servers: mount their folder under the same path, then the setup finds them
+      # - /var/lib/pterodactyl/volumes:/var/lib/pterodactyl/volumes
       # A folder that new mods come from: mount it and connect the folder /mods under Mods, Cloud
       # - /path/to/mods:/mods:ro
-    # user: "988:988"       # whoever owns the server folder
+    # user: "988:988"       # whoever owns the server folders
     environment:
       ORIGIN: ""            # with a domain, its address such as https://beam.example.com
     read_only: true

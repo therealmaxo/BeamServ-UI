@@ -36,14 +36,20 @@ type testSite struct {
 }
 
 func newTestSite(t *testing.T, serverIDs ...string) *testSite {
-	data, dir := t.TempDir(), t.TempDir()
+	dir := t.TempDir()
 	var list []config.Server
 	for _, id := range serverIDs {
-		s := config.Server{ID: id, Kind: config.Local, Dir: filepath.Join(dir, id)}
+		list = append(list, config.Server{ID: id, Kind: config.Local, Dir: filepath.Join(dir, id)})
+	}
+	return newTestSiteWith(t, dir, list...)
+}
+
+func newTestSiteWith(t *testing.T, dir string, list ...config.Server) *testSite {
+	data := t.TempDir()
+	for _, s := range list {
 		if err := os.MkdirAll(s.ModDir(), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		list = append(list, s)
 	}
 	raw, _ := json.Marshal(map[string]any{"servers": list})
 	if err := os.WriteFile(filepath.Join(data, "config.json"), raw, 0o600); err != nil {

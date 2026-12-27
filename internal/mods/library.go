@@ -72,6 +72,19 @@ func (l *Library) HasRoom(size int64) bool {
 	return err != nil || free-size >= l.limits.FreeSpace
 }
 
+// Count tells how many mods there are, how much room they take and how much is left.
+func (l *Library) Count() (mods int, size, free int64, ok bool) {
+	all, ok := l.Mods()
+	if !ok {
+		return 0, 0, 0, false
+	}
+	for _, m := range all {
+		size += m.Size
+	}
+	free, _ = freeSpace(l.server.Dir)
+	return len(all), size, free, true
+}
+
 // Run works until ctx ends.
 func (l *Library) Run(ctx context.Context) {
 	if err := l.db.RequeueJobs(); err != nil {

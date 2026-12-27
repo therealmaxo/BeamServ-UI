@@ -3,10 +3,12 @@ package servers
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"regexp"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/therealmaxo/BeamServ-UI/internal/config"
 	"github.com/therealmaxo/BeamServ-UI/internal/game"
@@ -28,6 +30,7 @@ type Server struct {
 	config.Server
 	Data string // folder for the files of BeamServ-UI about this server
 	DB   *store.Server
+	Past *store.Stats
 	Game game.Server
 	Mods *mods.Library
 	Feed *Feed
@@ -42,6 +45,8 @@ type Server struct {
 	power atomic.Pointer[game.Power]
 	state atomic.Pointer[game.State]
 	name  atomic.Pointer[string]
+
+	answered time.Duration // how long the last answer took, only for watch
 }
 
 func open(c config.Server, dataDir string, limits config.Limits, site *store.Site, center *notify.Center) (*Server, error) {
@@ -49,7 +54,12 @@ func open(c config.Server, dataDir string, limits config.Limits, site *store.Sit
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{Server: c, Data: dataDir, DB: db, Feed: newFeed(), limits: limits, site: site, center: center, wake: make(chan struct{}, 1)}
+	past, err := store.OpenStats(dataDir)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	s := &Server{Server: c, Data: dataDir, DB: db, Past: past, Feed: newFeed(), limits: limits, site: site, center: center, wake: make(chan struct{}, 1)}
 	if c.Kind == config.Local {
 		s.Game = game.NewLocal(c.Dir, func(on bool) {
 			if err := db.Set(settingRunning, on); err != nil {
@@ -95,7 +105,7 @@ func (s *Server) close() {
 		local.Shutdown()
 	}
 	s.ended.Wait()
-	if err := s.DB.Close(); err != nil {
+	if err := errors.Join(s.DB.Close(), s.Past.Close()); err != nil {
 		slog.Error("closing a database", "error", err)
 	}
 }

@@ -37,6 +37,7 @@ var commands = map[string]command{
 	"CEIRemoveVehicle":   {auth.Players, args(playerID, playerID, text), "Car removed"},
 	"CEIToggleIgnition":  {auth.Players, args(playerID, inQuotes(playerID), boolean), "Ignition"},
 	"CEIToggleLock":      {auth.Players, args(playerID, inQuotes(playerID), boolean), "Car frozen"},
+	"forget":             {auth.Players, args(name), "Player deleted"},
 
 	"CEISetEnv": {auth.Sky, environment, "Environment"},
 
@@ -217,7 +218,7 @@ func restriction(given []any) ([]any, error) {
 // moderates lists the commands that say something about one player, named in the first argument.
 var moderates = []string{
 	"CEIKick", "CEIBan", "CEITempBan", "CEIUnban", "CEIMute", "CEIUnmute",
-	"CEISetGroup", "CEISetPerm", "CEISetUIPerm", "CEISetResetPerm", "CEISetTeleportPerm",
+	"CEISetGroup", "CEISetPerm", "CEISetUIPerm", "CEISetResetPerm", "CEISetTeleportPerm", "forget",
 }
 
 // target names the player a command decides about, if there is one.

@@ -18,6 +18,7 @@ import (
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
 
+	"github.com/therealmaxo/BeamServ-UI/internal/i18n"
 	"github.com/therealmaxo/BeamServ-UI/internal/program"
 )
 
@@ -260,7 +261,18 @@ func (w *windowsWindow) ask(question string) bool {
 }
 
 func showError(err error) {
-	windows.MessageBox(0, utf16(err.Error()), utf16("BeamServ-UI"), windows.MB_ICONERROR)
+	windows.MessageBox(0, utf16(i18n.Text(systemLanguage(), err.Error())), utf16("BeamServ-UI"), windows.MB_ICONERROR)
+}
+
+// systemLanguage is for messages before there is a page, which knows the chosen language.
+func systemLanguage() string {
+	names, _ := windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME)
+	for _, name := range names { // "de-DE"
+		if language, _, _ := strings.Cut(name, "-"); i18n.Known(language) {
+			return language
+		}
+	}
+	return i18n.English
 }
 
 func openOutside(address string) {

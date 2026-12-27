@@ -1,7 +1,6 @@
 import { api, command, ofServer, post, remove } from '../lib/api.js';
 import { hold, wideButton } from '../lib/buttons.js';
 import { h, icon, text } from '../lib/dom.js';
-import { readable } from '../lib/format.js';
 import { t } from '../lib/i18n.js';
 import { infoButton, paragraphs } from '../lib/info.js';
 import { field, stepper, toggle } from '../lib/inputs.js';
@@ -9,27 +8,10 @@ import { pager } from '../lib/pager.js';
 import { current, live, me, servers } from '../lib/state.js';
 import { tabs } from '../lib/tabs.js';
 import { consoleView } from './console.js';
+import { legalView } from './legal.js';
 import { ceiLevelInfo } from './levels.js';
 import { notificationsView } from './notifications.js';
 import { websiteView } from './website.js';
-
-// Maps that come with the game
-const GAME_MAPS = {
-  snowy_mountain: 'Snowy Mountain',
-  gridmap_v2: 'Grid Map',
-  west_coast_usa: 'West Coast',
-  east_coast_usa: 'East Coast',
-  italy: t('Italy'),
-  utah: 'Utah',
-  johnson_valley: 'Johnson Valley',
-  hirochi_raceway: 'Hirochi Raceway',
-  automation_test_track: t('Test Track'),
-  industrial: t('Industrial'),
-  jungle_rock_island: 'Jungle Rock',
-  small_island: 'Small Island',
-  driver_training: t('Driver Training'),
-  derby: 'Derby',
-};
 
 // Parts of the CEI window in the game, each with its own level
 const CEI_PARTS = {
@@ -61,7 +43,7 @@ export default {
   icon: 'server',
   right: 'settings',
   mount(root) {
-    const views = [mapView(), generalView(), inGameView()];
+    const views = [generalView(), inGameView()];
     if (me.owner) {
       const view = (id, symbol, label, { el, load, destroy }) => ({
         id,
@@ -75,6 +57,7 @@ export default {
       views.push(view('notifications', 'bell', t('Notifications|tab'), notificationsView()));
       views.push(view('website', 'globe', t('Website'), websiteView()));
     }
+    views.push({ id: 'legal', icon: 'scale', label: t('Legal'), ...legalView() });
     root.append(tabs('server', views), ...views.map(view => view.el));
     return {
       destroy: () => views.forEach(view => view.destroy?.()),
@@ -85,62 +68,6 @@ export default {
     };
   },
 };
-
-// ---------------------------------------------------------------- Map
-
-function mapView() {
-  const tiles = h('div.maps');
-  const pages = pager(tiles, {
-    key: map => map.id,
-    spare: 20,
-    make: map =>
-      h(
-        'button.map',
-        {
-          type: 'button',
-          style: map.thumb ? { 'background-image': `url(/api/${ofServer('thumbs/' + map.thumb)})` } : {},
-          onclick: () =>
-            command(
-              'setcfg',
-              ['Map', `/levels/${map.id}/info.json`],
-              t('{x} for everybody who joins from now on', { x: map.name }),
-            ),
-        },
-        !map.thumb && icon('mountain'),
-        h('b', {}, map.name),
-        h('i.tick', {}, icon('check')),
-      ),
-    patch: (tile, map) => tile.setAttribute('aria-pressed', String(map.chosen)),
-  });
-  let turnedToChosen = false;
-  return {
-    id: 'map',
-    icon: 'map',
-    label: t('Map'),
-    el: h('section.panel', {}, tiles, pages.nav),
-    destroy: pages.destroy,
-    update({ server }) {
-      const chosen = server.map?.split('/')[2];
-      pages.set(allMaps(chosen));
-      if (turnedToChosen || !tiles.children.length) return;
-      turnedToChosen = true;
-      pages.goTo(chosen);
-    },
-  };
-}
-
-function allMaps(chosen) {
-  const maps = new Map();
-  for (const mod of live.mods || []) {
-    for (const path of mod.ids.filter(id => id.startsWith('levels/'))) {
-      const id = path.slice('levels/'.length);
-      maps.set(id, { id, name: mod.title || id, thumb: mod.thumb });
-    }
-  }
-  for (const [id, name] of Object.entries(GAME_MAPS)) if (!maps.has(id)) maps.set(id, { id, name });
-  const unknown = chosen && !maps.has(chosen) ? [{ id: chosen, name: readable(chosen) }] : [];
-  return [...unknown, ...maps.values()].map(map => ({ ...map, chosen: map.id === chosen }));
-}
 
 // ---------------------------------------------------------------- General
 

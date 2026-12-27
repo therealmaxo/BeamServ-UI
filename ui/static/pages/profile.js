@@ -1,6 +1,7 @@
 import { api, attempt, newestOnly, post, remove } from '../lib/api.js';
 import { app } from '../lib/app.js';
 import { iconButton, wideButton } from '../lib/buttons.js';
+import { copy } from '../lib/copy.js';
 import { add, h, icon, text } from '../lib/dom.js';
 import { ago, dateText } from '../lib/format.js';
 import { t } from '../lib/i18n.js';
@@ -101,9 +102,11 @@ function lookView() {
   };
   const startPages = [
     { value: 'cockpit', icon: 'gauge', label: t('Cockpit') },
+    { value: 'sky', icon: 'cloud-sun', label: t('Sky') },
     { value: 'mods', icon: 'package', label: t('Mods') },
     { value: 'players', icon: 'users', label: t('Players') },
-    { value: 'sky', icon: 'cloud-sun', label: t('Sky') },
+    { value: 'map', icon: 'map', label: t('Map') },
+    { value: 'stats', icon: 'chart-line', label: t('Statistics') },
   ];
   const language = languageButton(
     async code => {
@@ -258,10 +261,7 @@ function appsView() {
     readonly: true,
     'aria-label': t('Address for the app'),
   });
-  const copy = async () => {
-    await navigator.clipboard?.writeText(location.origin);
-    toast(t('Copied'));
-  };
+  const copyAddress = () => copy(location.origin, address);
   return h(
     'div.list.gaps',
     {},
@@ -283,7 +283,7 @@ function appsView() {
       'section.panel',
       {},
       h('h2', {}, icon('link'), t('Address for the app')),
-      h('div.field', {}, icon('globe'), address, iconButton('copy', t('Copy'), copy, 'small')),
+      h('div.field', {}, icon('globe'), address, iconButton('copy', t('Copy'), copyAddress, 'small')),
       h('p.hint', {}, t('Enter it at the first start of the app.')),
     ),
   );
@@ -313,7 +313,7 @@ function accountView() {
           'div',
           {},
           h('h2', {}, me.name),
-          h('span.meta', {}, isOwnAccount ? t('Website account') : t('Account of the panel')),
+          h('span.meta', {}, isOwnAccount ? t('Website account') : t('Account of the Pterodactyl panel')),
         ),
       ),
       h('h3', {}, t('Your rights on {x}', { x: current.name || t('this server') })),
@@ -325,7 +325,7 @@ function accountView() {
       h('h2', {}, icon('key'), t('Security')),
       isOwnAccount
         ? wideButton('pencil', t('Change password'), changePassword)
-        : h('p.hint', {}, t('You change this password in the panel')),
+        : h('p.hint', {}, t('You change this password in the Pterodactyl panel')),
       h('div.ends', {}, projectLink()),
     ),
   );

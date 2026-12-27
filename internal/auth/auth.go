@@ -234,7 +234,7 @@ func (a *Auth) check(name, password string) (*User, error) {
 	if d := a.panel(); d != nil {
 		if p, err = d.ByLogin(name); err != nil {
 			slog.Warn("panel database", "error", err)
-			return nil, Denied("The panel is not reachable")
+			return nil, Denied("The Pterodactyl panel is not reachable")
 		}
 	}
 	if p == nil {
@@ -245,7 +245,7 @@ func (a *Auth) check(name, password string) (*User, error) {
 	case !a.matches(password, p.Password):
 		return nil, errWrong
 	case p.TOTP:
-		return nil, Denied("Panel accounts with 2FA cannot sign in here yet")
+		return nil, Denied("Pterodactyl accounts with 2FA cannot sign in here yet")
 	case !p.Admin && len(p.Rights) == 0:
 		return nil, Denied("This account has no access to a server here")
 	}

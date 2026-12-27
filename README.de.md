@@ -56,6 +56,8 @@ Beim ersten Start gibst du die Adresse deines BeamServ-UI ein, also dieselbe wie
 - **Mods:** `.zip`, `.rar` und `.7z` hochladen, auch Pakete mit mehreren Mods. Sie sind ohne Neustart live. Neue Mods kommen auf Wunsch von selbst aus OneDrive, Google Drive, Dropbox, Nextcloud, WebDAV, einem Netzlaufwerk oder einem Ordner
 - **Spieler:** Whitelist, Kick, Bann, Stummschalten, Gruppen und Level
 - **Map, Uhrzeit und Wetter**, Schwerkraft, Autos pro Spieler, gesperrte Autos und Teile
+- **Statistik:** Spieler, Spielzeit, Autos, Maps, Prozessor und Speicher als Graphen, bis zu 400 Tage zurück
+- **Suche** nach Spielern, Mods, Maps und Einstellungen, auch mit `Strg+K`
 - **Benachrichtigungen** per E-Mail, Discord, Telegram, ntfy oder Webhook
 - **Konten** mit Rechten pro Server und einem Protokoll, wer was gemacht hat
 - **Mehrere Server** an einem Ort, Pterodactyl und eigene gemischt
@@ -67,9 +69,13 @@ Beim ersten Start gibst du die Adresse deines BeamServ-UI ein, also dieselbe wie
   <img src="docs/map.webp" alt="Map" width="49%">
 </p>
 <p>
+  <img src="docs/stats.webp" alt="Statistik" width="49%">
   <img src="docs/sky.webp" alt="Uhrzeit und Wetter" width="49%">
-  <img src="docs/phone.webp" alt="Cockpit am Handy" width="24%">
-  <img src="docs/phone-mods.webp" alt="Mods am Handy" width="24%">
+</p>
+<p>
+  <img src="docs/phone.webp" alt="Cockpit am Handy" width="32%">
+  <img src="docs/phone-mods.webp" alt="Mods am Handy" width="32%">
+  <img src="docs/phone-stats.webp" alt="Statistik am Handy" width="32%">
 </p>
 
 ## Updates
@@ -96,6 +102,8 @@ Teile nur Mods, die du teilen darfst. Jeder, der deinem Server beitritt, lädt s
 
 ## Lizenz
 
-[GPL-3.0](LICENSE). Icons: [Lucide](ui/static/vendor/LUCIDE-LICENSE.txt) (ISC). Schriften: [Saira](ui/static/vendor/SAIRA-LICENSE.txt) und [Exo 2](ui/static/vendor/EXO2-LICENSE.txt) (OFL).
+[GPL-3.0](LICENSE). Icons: [Lucide](ui/static/vendor/LUCIDE-LICENSE.txt) (ISC). Schriften: [Saira](ui/static/vendor/SAIRA-LICENSE.txt) und [Exo 2](ui/static/vendor/EXO2-LICENSE.txt) (OFL). [Go-Bibliotheken](ui/static/vendor/GO-LICENSES.txt).
+
+Bilder von Maps und Mods fallen nicht unter die GPL, siehe [Bildrechte](LICENSE-PICTURES.md) (Englisch).
 
 Ein Community-Projekt, nicht verbunden mit BeamNG GmbH, BeamMP, Pterodactyl oder den Autoren von Cobalt Essentials.

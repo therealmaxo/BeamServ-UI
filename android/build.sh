@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the app for Android: android/build.sh 1.0.0 dist/beamserv-ui-app-android.apk
+# Builds the app for Android: android/build.sh 1.1.0 dist/beamserv-ui-app-android.apk
 #
 # It only needs a JDK and the Android SDK (ANDROID_HOME) with platform 36 and build tools, no Gradle.
 # KEYSTORE is the file with the key and KEYSTORE_PASSWORD its password. Android only installs an update
@@ -19,6 +19,7 @@ code=$(echo "${version%%-*}" | awk -F. '{ print $1 * 10000 + $2 * 100 + $3 }')
 
 mkdir -p "$work/assets" "$work/classes"
 cp -R ../ui/static "$work/assets/static"
+rm -rf "$work/assets/static/maps" "$work/assets/static/vendor/GO-LICENSES.txt" # only for the website
 aapt2 compile --dir res -o "$work/res.zip"
 aapt2 link -o "$work/app.apk" -I "$platform" --manifest AndroidManifest.xml --java "$work/java" -A "$work/assets" \
 	--min-sdk-version 30 --target-sdk-version 36 --version-code "$code" --version-name "$version" "$work/res.zip"

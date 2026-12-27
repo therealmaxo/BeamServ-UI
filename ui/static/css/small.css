@@ -39,22 +39,20 @@
 
   .links {
     display: grid;
-    grid-template-columns: repeat(var(--count), 1fr);
+    grid-template-columns: repeat(60, 1fr);
+    grid-auto-rows: var(--row);
     gap: 0;
   }
 
   .nav .navfold,
+  .nav .navsearch,
   .nav .navfoot {
     display: none;
   }
 
   .nav:has(.navmore) {
-    clip-path: inset(var(--row) 0 0 round calc(22px * var(--rounding)));
+    clip-path: inset(calc(var(--row) * var(--rows)) 0 0 round calc(22px * var(--rounding)));
     transition: clip-path 0.32s var(--soft);
-  }
-
-  .nav:has(.navmore) .links {
-    grid-template-rows: var(--row) var(--row);
   }
 
   .raised .nav:has(.navmore) {
@@ -63,7 +61,8 @@
 
   .nav a,
   .nav button.navmore {
-    grid-row: 2;
+    grid-row: var(--in-row);
+    grid-column: span var(--parts);
     display: flex !important;
     flex-direction: column;
     justify-content: center;
@@ -78,7 +77,6 @@
   }
 
   .nav a.rest {
-    grid-row: 1;
     visibility: hidden;
     transition:
       visibility 0.32s,
@@ -87,10 +85,6 @@
 
   .raised .nav a.rest {
     visibility: visible;
-  }
-
-  .nav:not(:has(.navmore)) a {
-    grid-row: 1;
   }
 
   .nav .i {
@@ -126,6 +120,7 @@
     border-radius: calc(12px * var(--rounding));
   }
 
+  .topfind,
   .topout {
     display: inline-grid !important;
   }
@@ -496,8 +491,12 @@
     gap: 8px;
   }
 
+  .nowmap {
+    height: 118px;
+    border-radius: calc(18px * var(--rounding));
+  }
+
   .map {
-    height: 80px;
     border-radius: calc(13px * var(--rounding));
   }
 

@@ -95,6 +95,26 @@
   color: var(--dim) !important;
 }
 
+/* Looks like the field it opens, as soon as there is room for it */
+.nav .navsearch {
+  height: 46px;
+  color: var(--dim);
+}
+
+.shell.open .nav .navsearch {
+  background: var(--raise);
+}
+
+.shell.open .nav .navsearch:hover {
+  background: var(--line);
+}
+
+.navsearch .keys {
+  margin: 0 12px 0 auto;
+  color: var(--faint);
+  font-size: 0.78rem;
+}
+
 .navfoot {
   display: flex;
   flex-direction: column;
@@ -123,6 +143,7 @@
 }
 
 .navmore,
+.topfind,
 .topout,
 .nav a.phone-only {
   display: none !important;
@@ -141,6 +162,29 @@
   transition: opacity 0.26s 0.1s;
 }
 
+/* Nine sections have to fit on the screen of a small laptop as well */
+@media (max-height: 780px) and (min-width: 821px) {
+  .nav .links {
+    gap: 2px;
+  }
+
+  .nav .links a {
+    height: 44px;
+  }
+}
+
+@media (max-height: 620px) and (min-width: 821px) {
+  .nav .links a {
+    height: 38px;
+  }
+
+  .nav .navfoot .whoami,
+  .nav .navfoot button,
+  .nav .navfold {
+    height: 38px;
+  }
+}
+
 .top {
   position: sticky;
   top: 0;
@@ -148,7 +192,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px max(28px, calc((100% - 1480px) / 2 + 28px)) 12px;
+  padding: 14px max(28px, calc((100% - var(--page)) / 2 + 28px)) 12px;
   background: linear-gradient(var(--bg) 72%, transparent);
 }
 
@@ -242,7 +286,7 @@
 
 main {
   position: relative;
-  max-width: 1480px;
+  max-width: var(--page);
   margin: 0 auto;
   padding: 4px 28px 26px;
 }

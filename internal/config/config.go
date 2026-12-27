@@ -55,6 +55,7 @@ type Limits struct {
 	TrashDays   int64
 	SourceAge   int64 // seconds a file in the cloud must be unchanged
 	SourceEvery int64 // seconds between two looks into the cloud
+	StatsDays   int64 // days the statistics go back, 0 turns them off
 }
 
 // content is what config.json contains.
@@ -108,6 +109,7 @@ func Load(dataDir string) (*Config, error) {
 		TrashDays:   envInt("TRASH_DAYS", 30),
 		SourceAge:   envInt("SOURCE_AGE", 900),
 		SourceEvery: envInt("SOURCE_EVERY", 120),
+		StatsDays:   envInt("STATS_DAYS", 400),
 	}
 	return c, nil
 }

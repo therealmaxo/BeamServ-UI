@@ -3,7 +3,7 @@ import { api } from '../lib/api.js';
 import { app } from '../lib/app.js';
 import { otherAddressButton } from '../lib/buttons.js';
 import { h } from '../lib/dom.js';
-import { language, t } from '../lib/i18n.js';
+import { language, t, useLanguage } from '../lib/i18n.js';
 import { infoButton, paragraphs } from '../lib/info.js';
 import { toggle } from '../lib/inputs.js';
 import { keepLanguage, languageButton } from '../lib/languages.js';
@@ -21,11 +21,13 @@ GRANT SELECT (id, uuid, owner_id) ON panel.servers TO 'beamserv'@'%';
 GRANT SELECT (user_id, server_id, permissions) ON panel.subusers TO 'beamserv'@'%';`;
 
 const databaseInfo = () =>
-  infoButton(t('Sign in with panel accounts'), () => [
+  infoButton(t('Sign in with Pterodactyl accounts'), () => [
     paragraphs(
-      t('Everybody who may use the server in the panel can then sign in here with the same password.'),
       t(
-        'For that, BeamServ-UI reads the accounts from the database of the panel. Create a user for it that may only read:',
+        'Everybody who may use the server in the Pterodactyl panel can then sign in here with the same password.',
+      ),
+      t(
+        'For that, BeamServ-UI reads the accounts from the database of the Pterodactyl panel. Create a user for it that may only read:',
       ),
     ),
     h('pre', {}, READ_ONLY_USER),
@@ -45,6 +47,7 @@ export function showSetup(root) {
   async function begin() {
     draft.code = draft.code.trim().toUpperCase();
     defaults = await ask('defaults');
+    history.replaceState(null, '', '#' + draft.code); // nobody has to enter it again after a reload
   }
 
   const steps = {
@@ -81,7 +84,7 @@ export function showSetup(root) {
         boundField('database', t('Name of the database'), database, 'name'),
       );
       const use = toggle(
-        t('Sign in with panel accounts'),
+        t('Sign in with Pterodactyl accounts'),
         on => {
           usesDatabase = on;
           details.hidden = !on;
@@ -150,27 +153,36 @@ export function showSetup(root) {
   const walk = createWalk(h('div.stage'), {
     steps,
     path: () => {
-      const ofServer = server.kind === 'local' ? ['options'] : ['panel', 'choose', 'extras'];
+      const ofServer = server.kind === 'local' ? ['options'] : ['panel', 'choose', 'folder', 'extras'];
       return ['code', 'kind', ...ofServer, 'account', 'run'];
     },
   });
 
-  const languages = languageButton(code => {
-    keepLanguage(code);
-    if (draft.code) location.hash = draft.code;
-    location.reload();
-  });
-  root.replaceChildren(
-    h(
-      'div.setup',
-      {},
-      otherAddressButton(),
-      h('div.setuptop', {}, brand(''), languages),
-      walk.dots,
-      walk.stage,
-      projectLink(),
-    ),
-  );
+  // Changing the language keeps the step and everything that was entered
+  const languages = () =>
+    languageButton(async code => {
+      keepLanguage(code);
+      if (walk.isAt('run')) return; // the website opens in it
+      await useLanguage(code);
+      frame();
+      walk.redraw();
+    });
+
+  function frame() {
+    root.replaceChildren(
+      h(
+        'div.setup',
+        {},
+        otherAddressButton(),
+        h('div.setuptop', {}, brand(''), languages()),
+        walk.dots,
+        walk.stage,
+        projectLink(),
+      ),
+    );
+  }
+
+  frame();
   if (!draft.code) {
     walk.show('code');
     return;

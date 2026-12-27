@@ -10,6 +10,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -29,14 +30,14 @@ func NewClient(p config.Panel) *Client {
 }
 
 var (
-	errAway  = errors.New("The panel is not reachable")
-	errReply = errors.New("The panel sent an unreadable answer")
+	errAway  = errors.New("The Pterodactyl panel is not reachable")
+	errReply = errors.New("The Pterodactyl panel sent an unreadable answer")
 )
 
 func (c *Client) request(method, path, contentType string, body io.Reader) ([]byte, error) {
 	req, err := http.NewRequest(method, c.panel.URL+"/api/client"+path, body)
 	if err != nil {
-		return nil, errors.New("The panel address is invalid")
+		return nil, errors.New("The Pterodactyl panel address is invalid")
 	}
 	if c.panel.Host != "" {
 		req.Host = c.panel.Host
@@ -53,15 +54,15 @@ func (c *Client) request(method, path, contentType string, body io.Reader) ([]by
 	defer res.Body.Close()
 	switch {
 	case res.StatusCode == http.StatusUnauthorized:
-		return nil, errors.New("The panel rejects the key")
+		return nil, errors.New("The Pterodactyl panel rejects the key")
 	case res.StatusCode == http.StatusForbidden:
-		return nil, errors.New("The key lacks a permission in the panel")
+		return nil, errors.New("The key lacks a permission in the Pterodactyl panel")
 	case res.StatusCode == http.StatusNotFound:
-		return nil, errors.New("Not found in the panel")
+		return nil, errors.New("Not found in the Pterodactyl panel")
 	case res.StatusCode == http.StatusBadGateway: // the panel cannot reach the console
 		return nil, game.ErrOff
 	case res.StatusCode >= 400:
-		return nil, fmt.Errorf("The panel answers with %d", res.StatusCode)
+		return nil, fmt.Errorf("The Pterodactyl panel answers with %d", res.StatusCode)
 	}
 	raw, err := io.ReadAll(io.LimitReader(res.Body, 32<<20))
 	if err != nil {
@@ -88,27 +89,70 @@ func (c *Client) post(path string, body map[string]string) error {
 type ServerName struct {
 	ID   string `json:"id"` // UUID
 	Name string `json:"name"`
+	Node string `json:"node"` // the machine it runs on, as the panel calls it
 }
 
-// Servers lists what the key can see.
+const mostPages = 40 // of 50 servers each
+
+// Servers lists what the key can see. Administrators get the servers of everybody, though the panel
+// leaves those out unless asked for them.
 func (c *Client) Servers() ([]ServerName, error) {
-	raw, err := c.request("GET", "?per_page=100", "", nil)
+	names, err := c.serversOf("")
 	if err != nil {
 		return nil, err
 	}
-	var reply struct {
-		Data []struct {
-			Attributes struct{ UUID, Name string }
+	others, _ := c.serversOf("&type=admin-all") // empty for everybody else
+	for _, s := range others {
+		if !slices.Contains(names, s) {
+			names = append(names, s)
 		}
 	}
-	if json.Unmarshal(raw, &reply) != nil {
-		return nil, errors.New("This is not a Pterodactyl panel")
-	}
+	return names, nil
+}
+
+func (c *Client) serversOf(filter string) ([]ServerName, error) {
 	names := []ServerName{}
-	for _, s := range reply.Data {
-		names = append(names, ServerName{s.Attributes.UUID, s.Attributes.Name})
+	for page := 1; page <= mostPages; page++ {
+		raw, err := c.request("GET", fmt.Sprintf("?per_page=50&page=%d%s", page, filter), "", nil)
+		if err != nil {
+			return nil, err
+		}
+		var reply struct {
+			Data []struct {
+				Attributes struct{ UUID, Name, Node string }
+			}
+			Meta struct {
+				Pagination struct {
+					Pages int `json:"total_pages"`
+				}
+			}
+		}
+		if json.Unmarshal(raw, &reply) != nil {
+			return nil, errors.New("This is not a Pterodactyl panel")
+		}
+		for _, s := range reply.Data {
+			names = append(names, ServerName{s.Attributes.UUID, s.Attributes.Name, s.Attributes.Node})
+		}
+		if page >= reply.Meta.Pagination.Pages {
+			break
+		}
 	}
 	return names, nil
+}
+
+// Node tells which machine the server runs on: its name in the panel and the address for its files.
+func (c *Client) Node() (name, address string) {
+	raw, err := c.server("GET", "", "", nil)
+	var reply struct {
+		Attributes struct {
+			Node string
+			SFTP struct{ IP string } `json:"sftp_details"`
+		}
+	}
+	if err != nil || json.Unmarshal(raw, &reply) != nil {
+		return "", ""
+	}
+	return reply.Attributes.Node, reply.Attributes.SFTP.IP
 }
 
 func (c *Client) Power() (game.Power, error) {
@@ -150,9 +194,10 @@ func (c *Client) WriteFile(path string, data []byte) error {
 	return err
 }
 
-// Names lists the files and folders at the top of the server, as the panel sees them.
-func (c *Client) Names() (map[string]int64, error) {
-	raw, err := c.server("GET", "/files/list?directory=%2F", "", nil)
+// Names lists the files and folders in a folder of the server with their sizes, as the panel sees them.
+// Folders have the size -1.
+func (c *Client) Names(dir string) (map[string]int64, error) {
+	raw, err := c.server("GET", "/files/list?directory="+url.QueryEscape(dir), "", nil)
 	if err != nil {
 		return nil, err
 	}

@@ -85,14 +85,25 @@ export function gauge(cls, steps, hotFrom) {
 }
 
 // Five pairs of red lights like in Formula 1. They go out when the countdown ends.
+let endLights = null;
+
 export function showStartLights(seconds, delay = 0) {
+  endLights?.();
   const pairs = Array.from({ length: 5 }, () => h('i', {}, h('b'), h('b')));
   const box = h('div.lights', { 'aria-hidden': 'true' }, pairs);
-  const hidden = { opacity: 0, transform: 'translate(-50%, -140%)' };
+  const hidden = { opacity: 0, transform: 'translateY(-140%)' };
+  const timers = [];
+  const at = (ms, action) => timers.push(setTimeout(action, ms));
+  const finish = () => {
+    timers.forEach(clearTimeout);
+    endLights = null;
+    leave(box, hidden, 420);
+  };
+  endLights = finish;
   layer().append(box);
-  anim(box, [hidden, { opacity: 1, transform: 'translate(-50%, 0)' }], 520);
-  pairs.forEach((pair, i) => setTimeout(() => pair.classList.add('lit'), delay + i * seconds * 200));
+  anim(box, [hidden, { opacity: 1, transform: 'none' }], 520);
+  pairs.forEach((pair, i) => at(delay + i * seconds * 200, () => pair.classList.add('lit')));
   const end = delay + seconds * 1000;
-  setTimeout(() => box.classList.add('go'), end);
-  setTimeout(() => leave(box, hidden, 420), end + 1300);
+  at(end, () => box.classList.add('go'));
+  at(end + 1300, finish);
 }

@@ -5,11 +5,13 @@ import { duration } from '../lib/format.js';
 import { decimal, plural, t, translate } from '../lib/i18n.js';
 import { field } from '../lib/inputs.js';
 import { renderList } from '../lib/list.js';
+import { nameOfMap } from '../lib/maps.js';
 import { countTo, setIcon, startCountAt } from '../lib/motion.js';
 import { empty, groupIcon, groupName } from '../lib/parts.js';
 import { can, list, live } from '../lib/state.js';
 import { toast } from '../lib/toast.js';
 import { gauge, showStartLights } from './gauges.js';
+import { playersOver } from './stats.js';
 import { showPlayer } from './player.js';
 
 const HOLD_POWER = 1100;
@@ -89,6 +91,7 @@ export default {
     const fact = (symbol, tip, value) => h('div.chip', { 'data-tip': tip }, icon(symbol), value);
     const crew = h('div.crew');
     const nobody = empty('car-front', t('Nobody here'));
+    const lastDay = playersOver('day', t('Last 24 hours'));
 
     root.append(
       h(
@@ -106,7 +109,12 @@ export default {
         fact('package', t('Mods'), modCount),
       ),
       h('section.controls', {}, restart, ...(can('players') ? [countdown, race, announce] : [])),
-      h('section', {}, crew, nobody),
+      h(
+        'section.deck',
+        {},
+        h('div.here', {}, h('header', {}, icon('gauge'), h('h2', {}, t('Here right now'))), crew, nobody),
+        lastDay.el,
+      ),
     );
 
     let measured = { power: null, at: 0 };
@@ -157,6 +165,7 @@ export default {
     return {
       destroy() {
         clearInterval(timer);
+        lastDay.destroy();
         lastShown = shown;
       },
       update() {
@@ -169,7 +178,7 @@ export default {
         showUptime();
         countdown.disabled = race.disabled = !online.length;
         for (const el of announce.querySelectorAll('input, button')) el.disabled = !live.game;
-        text(map, live.game?.server.map?.split('/')[2]?.replaceAll('_', ' ') || '–');
+        text(map, nameOfMap(live.game?.server.map) || '–');
         text(modCount, live.mods?.length ?? '–');
         nobody.hidden = online.length > 0;
         renderList(crew, online, player => player.id, makeMate, showMate);

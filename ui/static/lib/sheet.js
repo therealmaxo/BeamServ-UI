@@ -39,7 +39,7 @@ export function openSheet(title, build) {
   still(panel);
   layer().append(shade, panel);
   const update = build(body, foot);
-  foot.hidden = !foot.children.length;
+  if (!foot.children.length) foot.hidden = true;
 
   const outside = isPhone() ? 'translateY(100%)' : 'translateX(calc(100% + 20px))';
   anim(shade, [{ opacity: 0 }, { opacity: 1 }], 260, 'ease');

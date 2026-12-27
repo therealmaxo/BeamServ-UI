@@ -4,6 +4,11 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"os/user"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -57,6 +62,9 @@ func (s *Site) planOf(in serverInput) (servers.Plan, error) {
 		if err != nil {
 			return plan, err
 		}
+		if s.servers.WithPanelID(panel.Server) != nil {
+			return plan, invalid("This server is already here")
+		}
 		plan.Panel, plan.Options = panel, game.Options{}
 	} else if err := cleanOptions(&plan.Options); err != nil {
 		return plan, err
@@ -105,9 +113,23 @@ func (s *Site) panelServers(in serverInput) (any, error) {
 		return nil, invalid(err.Error())
 	}
 	if len(list) == 0 {
-		return nil, invalid("The key sees no server")
+		return nil, invalid("The key sees no server. In the Pterodactyl panel, add its user to the game server under Users")
 	}
-	return list, nil
+	offers := []panelServer{}
+	for _, one := range list {
+		offer := panelServer{ServerName: one}
+		if here := s.servers.WithPanelID(one.ID); here != nil {
+			offer.Used = here.Name()
+		}
+		offers = append(offers, offer)
+	}
+	return offers, nil
+}
+
+// panelServer is a server in the panel that could be added.
+type panelServer struct {
+	pterodactyl.ServerName
+	Used string `json:"used,omitempty"` // how it is called here, if it was added before
 }
 
 // findFolders looks for the folder of the chosen server, see servers.FindFolders.
@@ -116,12 +138,45 @@ func (s *Site) findFolders(in serverInput) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	shown, _ := pterodactyl.NewClient(panel).Names() // without, only the name of a folder tells
-	return map[string]any{"folders": servers.FindFolders(panel.Server, func(dir string) bool { return looksLike(dir, shown) })}, nil
+	client := pterodactyl.NewClient(panel)
+	files, _ := client.Names("/") // without, only the name of a folder tells
+	mods, _ := client.Names("/Resources/Client")
+	node, address := client.Node()
+	folders := servers.FindFolders(panel.Server, func(dir string) bool {
+		return looksLike(dir, files, 3) || looksLike(config.Server{Dir: dir}.ModDir(), mods, 2)
+	})
+	for i, found := range folders {
+		if here := s.servers.WithFolder(found.Path); here != nil {
+			folders[i].Used = here.Name()
+		}
+	}
+	answer := map[string]any{
+		"folders": folders,
+		"node":    node, "address": address, // where the files are
+		"docker": os.Getenv("BEAMSERV_DOCKER") != "",
+	}
+	if locked := servers.Locked(); len(locked) > 0 {
+		answer["locked"] = locked
+		answer["unlock"] = unlock(locked)
+	}
+	return answer, nil
 }
 
-// looksLike tells whether a folder holds what the panel shows: the same names, and the same sizes of files.
-func looksLike(dir string, shown map[string]int64) bool {
+// unlock is what somebody has to enter on the machine so that this program may open the folders.
+func unlock(locked []string) string {
+	if runtime.GOOS != "linux" || os.Getenv("BEAMSERV_DOCKER") != "" {
+		return ""
+	}
+	group := strconv.Itoa(os.Getgid())
+	if g, err := user.LookupGroupId(group); err == nil {
+		group = g.Name
+	}
+	folders := strings.Join(locked, " ")
+	return "sudo chgrp " + group + " " + folders + "\nsudo chmod g+rx " + folders
+}
+
+// looksLike tells whether a folder holds what the panel shows: the same names and sizes, at least as many as given.
+func looksLike(dir string, shown map[string]int64, atLeast int) bool {
 	entries, err := os.ReadDir(dir)
 	if err != nil || len(shown) == 0 {
 		return false
@@ -136,7 +191,7 @@ func looksLike(dir string, shown map[string]int64) bool {
 			same++
 		}
 	}
-	return same >= 3 && same*10 >= max(len(entries), len(shown))*8
+	return same >= atLeast && same*10 >= max(len(entries), len(shown))*8
 }
 
 func browse(in serverInput) (any, error) {
@@ -147,12 +202,19 @@ func browse(in serverInput) (any, error) {
 	return listing, nil
 }
 
-func checkFolder(in serverInput) (any, error) {
-	mods, err := servers.CheckFolder(strings.TrimSpace(in.Dir))
+func (s *Site) checkFolder(in serverInput) (any, error) {
+	dir := strings.TrimSpace(in.Dir)
+	if filepath.IsAbs(dir) {
+		dir = servers.ServerFolder(dir, in.Panel.Server)
+	}
+	if here := s.servers.WithFolder(dir); here != nil {
+		return nil, invalid("This folder already belongs to another server")
+	}
+	mods, err := servers.CheckFolder(dir)
 	if err != nil {
 		return nil, invalid(err.Error())
 	}
-	return map[string]int{"mods": mods}, nil
+	return map[string]any{"dir": dir, "mods": mods}, nil
 }
 
 // checkDatabase makes sure that panel accounts could sign in with these details.
@@ -233,13 +295,30 @@ func (i *installation) start(work func(context.Context, game.Progress) (*servers
 
 // ---------------------------------------------------------------- Routes for another server
 
+// knownPanel is a panel with a key that managed servers use already.
+type knownPanel struct {
+	ID      string   `json:"id"` // of one of these servers, see serverInput
+	URL     string   `json:"url"`
+	Servers []string `json:"servers"` // names
+
+	access config.Panel
+}
+
 func (s *Site) addingDefaults(r *request) (any, error) {
 	d := defaults()
-	panels := []map[string]string{}
+	panels := []*knownPanel{}
 	for _, server := range s.servers.All() {
-		if server.Kind == config.Pterodactyl {
-			panels = append(panels, map[string]string{"id": server.ID, "name": server.Name(), "url": server.Panel.URL})
+		if server.Kind != config.Pterodactyl {
+			continue
 		}
+		access := server.Panel
+		access.Server = ""
+		i := slices.IndexFunc(panels, func(p *knownPanel) bool { return p.access == access })
+		if i < 0 {
+			i = len(panels)
+			panels = append(panels, &knownPanel{ID: server.ID, URL: access.URL, access: access})
+		}
+		panels[i].Servers = append(panels[i].Servers, server.Name())
 	}
 	d["panels"], d["accounts"] = panels, s.auth.HasPanel()
 	return d, nil
@@ -274,7 +353,7 @@ func (s *Site) addingFolder(r *request) (any, error) {
 	if err := r.read(&in); err != nil {
 		return nil, err
 	}
-	return checkFolder(in)
+	return s.checkFolder(in)
 }
 
 func (s *Site) addingStart(r *request) (any, error) {

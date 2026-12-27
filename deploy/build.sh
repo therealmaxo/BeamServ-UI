@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds everything that belongs to a release into dist: deploy/build.sh 1.0.0
+# Builds everything that belongs to a release into dist: deploy/build.sh 1.1.0
 #
 # Needs Go, and NSIS (makensis) for the installer for Windows.
 # The app for Android is only built if its key is there, see android/build.sh.

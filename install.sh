@@ -2,7 +2,7 @@
 # BeamServ-UI installer for Linux. Run it again to update.
 #
 #   curl -fsSL https://raw.githubusercontent.com/therealmaxo/BeamServ-UI/main/install.sh | sudo sh
-#   curl -fsSL .../install.sh | sudo sh -s -- --version 1.0.0 --port 3010 --user pterodactyl
+#   curl -fsSL .../install.sh | sudo sh -s -- --version 1.1.0 --port 3010 --user pterodactyl
 #   curl -fsSL .../install.sh | sudo sh -s -- --uninstall
 set -eu
 
@@ -49,7 +49,48 @@ read_options() {
 		[ -n "$user" ] || user=$(sed -n 's/^User=//p' "$UNIT")
 		[ -n "$port" ] || port=$(sed -n 's/^Environment=LISTEN=://p' "$UNIT")
 	fi
-	user=${user:-beamserv} port=${port:-3010}
+	port=${port:-3010}
+	find_wings
+	# The folders of game servers belong to the user of Wings, so nobody else can put mods there
+	user=${user:-${wings_user:-beamserv}}
+}
+
+# Looks for the game servers of Pterodactyl or Pelican on this machine.
+find_wings() {
+	wings_user='' volumes=''
+	for config in /etc/pterodactyl/config.yml /etc/pelican/config.yml; do
+		[ -f "$config" ] || continue
+		volumes=$(sed -n "s/^  data: *['\"]\{0,1\}\(\/[^'\"]*\).*/\1/p" "$config" | head -n 1)
+		wings_user=$(sed -n "s/^  username: *['\"]\{0,1\}\([^'\"]*\).*/\1/p" "$config" | head -n 1)
+	done
+	for dir in /var/lib/pterodactyl/volumes /var/lib/pelican/volumes; do
+		[ -n "$volumes" ] || [ ! -d "$dir" ] || volumes=$dir
+	done
+	if [ -z "$volumes" ] || [ ! -d "$volumes" ]; then
+		wings_user='' volumes=''
+		return
+	fi
+	if [ -z "$wings_user" ]; then # whoever owns the first server
+		first=$(find "$volumes" -mindepth 1 -maxdepth 1 -type d -name '*-*' | head -n 1)
+		[ -z "$first" ] || wings_user=$(stat -c %U "$first")
+	fi
+	if ! id "$wings_user" >/dev/null 2>&1 || [ "$wings_user" = root ]; then wings_user=''; fi
+}
+
+# Wings lets only root into the folder above the game servers. BeamServ-UI has to find them there.
+open_volumes() {
+	[ -n "$volumes" ] && [ "$user" = "$wings_user" ] || return 0
+	locked=''
+	dir=$volumes
+	while [ "$dir" != / ]; do
+		if ! runuser -u "$user" -- test -r "$dir" -a -x "$dir"; then locked="$dir $locked"; fi
+		dir=$(dirname "$dir")
+	done
+	for dir in $locked; do
+		chgrp "$(id -gn "$user")" "$dir"
+		chmod g+rx "$dir"
+	done
+	[ -z "$locked" ] || say "Der Benutzer $user darf jetzt $volumes öffnen" "The user $user may open $volumes now"
 }
 
 uninstall() {
@@ -92,6 +133,8 @@ install_program() {
 		useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin beamserv
 	fi
 	install -d -m 700 -o "$user" -g "$(id -gn "$user")" "$DATA"
+	# After a change of the user, everything in it belongs to the new one
+	find "$DATA" ! -user "$user" -exec chown -h "$user:$(id -gn "$user")" {} +
 	install -m 755 "$tmp/beamserv-ui" "$BIN.new"
 	mv -f "$BIN.new" "$BIN"
 }
@@ -193,11 +236,16 @@ main() {
 		uninstall
 		return
 	fi
+	if [ -n "$wings_user" ] && [ "$user" = "$wings_user" ]; then
+		say "Pterodactyl gefunden, BeamServ-UI läuft als Benutzer $user" "Found Pterodactyl, BeamServ-UI runs as the user $user"
+	fi
 	tmp=$(mktemp -d)
 	trap 'rm -rf "$tmp"' EXIT
 	download
 	install_lua
+	[ ! -f "$UNIT" ] || systemctl stop beamserv-ui 2>/dev/null || true
 	install_program
+	open_volumes
 	write_units
 	start
 	show_address

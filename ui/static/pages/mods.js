@@ -24,7 +24,7 @@ const KINDS = {
   broken: ['triangle-alert', t('Broken')],
 };
 const kindOf = mod => KINDS[mod.kind] || ['package', 'Mod'];
-const titleOf = mod => mod.title || readable(mod.file);
+export const titleOf = mod => mod.title || readable(mod.file);
 const thumbOf = mod => '/api/' + ofServer('thumbs/' + mod.thumb);
 
 const FILTERS = {
@@ -166,7 +166,7 @@ function makeCard(mod) {
   return card;
 }
 
-function showMod(mod) {
+export function showMod(mod) {
   openSheet(titleOf(mod), (body, foot) => {
     const [symbol, kind] = kindOf(mod);
     const twins = (live.mods || []).filter(

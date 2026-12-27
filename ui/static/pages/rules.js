@@ -111,7 +111,7 @@ function groupsView(right) {
   };
 }
 
-function showGroup(name, right) {
+export function showGroup(name, right) {
   openSheet(groupName(name), (body, foot) => {
     const change = key => value => command('CEISetGroupPerms', [name, key, value]);
     const level = stepper(t('Level'), { icon: 'badge-check', right, info: levelInfo() }, change('level'));
@@ -311,7 +311,7 @@ const carInfo = () =>
     ),
   );
 
-function showCar(name, right) {
+export function showCar(name, right) {
   const title = name === 'default' ? t('All other cars') : name;
   openSheet(title, (body, foot) => {
     const parts = h('div.list');

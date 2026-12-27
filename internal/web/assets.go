@@ -39,6 +39,7 @@ var contentTypes = map[string]string{
 	".json":        "application/json; charset=utf-8",
 	".svg":         "image/svg+xml",
 	".woff2":       "font/woff2",
+	".webp":        "image/webp",
 	".webmanifest": "application/manifest+json",
 	".txt":         "text/plain; charset=utf-8",
 }
@@ -82,7 +83,7 @@ func (s static) startPage() []byte {
 func newAsset(name string, raw []byte) asset {
 	sum := sha256.Sum256(raw)
 	a := asset{raw: raw, kind: contentTypes[path.Ext(name)], tag: hex.EncodeToString(sum[:10])}
-	if path.Ext(name) != ".woff2" { // is compressed already
+	if !slices.Contains([]string{".woff2", ".webp"}, path.Ext(name)) { // these are compressed already
 		var zipped bytes.Buffer
 		z, _ := gzip.NewWriterLevel(&zipped, gzip.BestCompression)
 		z.Write(raw)
@@ -90,6 +91,18 @@ func newAsset(name string, raw []byte) asset {
 		a.zipped = zipped.Bytes()
 	}
 	return a
+}
+
+// mapPictures lists the maps that have a picture in ui/static/maps.
+func (s static) mapPictures() []string {
+	names := []string{}
+	for name := range s.files {
+		if file, ok := strings.CutPrefix(name, "maps/"); ok && path.Ext(file) == ".webp" {
+			names = append(names, strings.TrimSuffix(file, ".webp"))
+		}
+	}
+	slices.Sort(names)
+	return names
 }
 
 // find returns the file for an address. Pages of the website all start with index.html.

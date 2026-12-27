@@ -19,6 +19,9 @@ export function replace(target, values) {
 // Lua cannot tell an empty list from an empty object.
 export const list = value => (Array.isArray(value) ? value : []);
 
+// Older versions of the WebBridge cannot do everything. A new one runs after the next start of the server.
+export const bridgeCan = version => (live.game?.version || 0) >= version;
+
 export const onlinePlayer = name => list(live.game?.players).find(player => player.name === name);
 export const knownPlayer = name => list(live.game?.known).find(player => player.name === name);
 export const groupNamed = name => list(live.game?.groups).find(group => group.name === name);

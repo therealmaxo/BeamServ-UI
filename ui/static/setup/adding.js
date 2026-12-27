@@ -53,7 +53,12 @@ export async function showAdding(onadded) {
   };
   const walk = createWalk(h('div.stage'), {
     steps,
-    path: () => ['kind', ...(server.kind === 'local' ? ['options'] : ['panel', 'choose']), 'last', 'run'],
+    path: () => [
+      'kind',
+      ...(server.kind === 'local' ? ['options'] : ['panel', 'choose', 'folder']),
+      'last',
+      'run',
+    ],
   });
   openSheet(t('Add a server'), body => {
     add(body, h('h2', {}, icon('plus'), t('Add a server')), walk.dots, walk.stage);

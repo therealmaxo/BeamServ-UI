@@ -51,7 +51,7 @@ const updatesInfo = () =>
     ),
     paragraphs(
       t(
-        'Every file is compared with its checksum. Servers that BeamServ-UI runs itself restart during an update, servers in a panel keep running.',
+        'Every file is compared with its checksum. Servers that BeamServ-UI runs itself restart during an update, servers in a Pterodactyl panel keep running.',
       ),
       t(
         'In Docker, BeamServ-UI cannot replace itself. Get new versions with: docker compose pull && docker compose up -d',

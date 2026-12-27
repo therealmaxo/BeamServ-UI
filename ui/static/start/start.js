@@ -146,10 +146,29 @@ function show({ version, canHost, hosting, places }) {
   );
   enter(root.querySelectorAll('.setuptop, .panel, .host, .project'), { step: 60 });
   if (!isPhone() && !places.length) input.focus();
-  return open;
 }
 
+// Goes to the last address without showing the form. Only the name of the app is there meanwhile.
+async function goOn(address) {
+  const line = h('small', {}, t('Connecting'));
+  const splash = h('div.setup.splash', {}, h('h1.brand', {}, 'BeamServ-UI', line), h('i.runner'));
+  root.replaceChildren(splash);
+  const slow = setTimeout(() => {
+    splash.append(wideButton('link', t('Another address'), () => (location.hash = '#choose'), 'ghost'));
+    enter([splash.lastChild]);
+  }, 4000);
+  try {
+    location.href = (await (address === HERE ? ask('host') : ask('open', { address }))).address;
+  } finally {
+    clearTimeout(slow);
+  }
+}
+
+addEventListener('hashchange', () => location.reload());
 const state = await ask('state', { language });
-const open = show(state);
-if (state.notice) toast(translate(state.notice), 'bad');
-else if (state.last && !wantsToChoose) open(state.last);
+const mayGoOn = state.last && !state.notice && !wantsToChoose;
+const problem = state.notice
+  ? translate(state.notice)
+  : mayGoOn && (await goOn(state.last).catch(error => error.message));
+if (!mayGoOn || problem) show(state);
+if (problem) toast(problem, 'bad');

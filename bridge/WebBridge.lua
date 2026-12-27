@@ -5,7 +5,7 @@
 local M = {}
 M.COBALT_VERSION = "1.7.6"
 
-local BRIDGE_VERSION = 2
+local BRIDGE_VERSION = 3
 local PREFIX = "webbridge "
 local DIR = "WebBridge"
 local FILE = DIR .. "/state.json"
@@ -122,10 +122,12 @@ local function collectDatabase()
 			g.name = name:sub(7)
 			groups[#groups + 1] = g
 		else
-			local e = entry(name)
-			e.whitelisted, e.banned, e.muted = t.whitelisted, t.banned, t.muted
-			e.banReason, e.muteReason = t.banReason, t.muteReason
-			e.level, e.group, e.ui = t.level, t.group, t.UI
+			if next(t) ~= nil then -- a deleted player leaves an empty entry behind
+				local e = entry(name)
+				e.whitelisted, e.banned, e.muted = t.whitelisted, t.banned, t.muted
+				e.banReason, e.muteReason = t.banReason, t.muteReason
+				e.level, e.group, e.ui = t.level, t.group, t.UI
+			end
 		end
 	end
 	for _, file in pairs(FS.ListFiles(pluginPath .. "/CobaltDB/playersDB") or {}) do
@@ -320,6 +322,32 @@ function OWN.delvehicle(args)
 	if name == "default" then error("The default entry stays") end
 	for key in pairs(getTable("vehicles", name)) do CobaltDB.set("vehicles", name, key, nil) end
 	CEIRemoveVehiclePerm(FAKE_ID, Util.JsonEncode({ name }))
+end
+
+-- Closes the file of a player and removes it.
+local function dropFile(name)
+	local file = pluginPath .. "/CobaltDB/playersDB/" .. name .. ".json"
+	if not FS.Exists(file) then return end
+	MP.TriggerLocalEvent("closeDatabase", "playersDB/" .. name)
+	getTables("playerPermissions") -- answered in order, so the file is closed afterwards
+	FS.Remove(file)
+end
+
+-- Forgets everything about a player: rights, group, whitelist. Whoever joins again starts anew.
+function OWN.forget(args)
+	local name = tostring(args[1])
+	if not name:match("^[%w_%-%. ]+$") or name:find("..", 1, true) or tonumber(name) or #name > 40 then error("Invalid name") end
+	for id, player in pairs(players) do
+		if id ~= FAKE_ID and player.name == name then error("This player is online") end
+	end
+	local rights = getTable("playerPermissions", name)
+	local tempBan = getTable("playersDB/" .. name, "tempBan").value
+	if rights.banned == true or (tonumber(tempBan) or 0) > os.time() then error("Lift the ban first") end
+	local id = getTable("playersDB/" .. name, "beammp").value
+	for key in pairs(rights) do CobaltDB.set("playerPermissions", name, key, nil) end
+	dropFile(name)
+	-- CEI keeps a second file named after the BeamMP ID
+	if id and tostring(id):match("^%d+$") and getTable("playersDB/" .. id, "banned").value ~= true then dropFile(tostring(id)) end
 end
 
 function OWN.ping() end

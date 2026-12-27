@@ -6,7 +6,7 @@ Go 1.26 or newer is all you need. The interface is plain JavaScript and CSS with
 go run ./cmd/beamserv-ui --data data   # then open http://localhost:3010
 go test ./...
 node ui/check.mjs                      # finds missing translations and icons
-deploy/build.sh 1.0.0                  # builds all programs, packages and apps into dist
+deploy/build.sh 1.1.0                  # builds all programs, packages and apps into dist
 ```
 
 | Folder | Contents |
@@ -31,4 +31,8 @@ A new source or kind of notification is one file that describes its fields and r
 
 English texts are written directly in the code and are the keys for translations. For another language, copy `ui/static/lang/de.json`, translate it and add it to `LANGUAGES` in `ui/static/lib/i18n.js`. Languages with more than two plural forms also have `plurals`, see `pl.json`.
 
-A tag such as `v1.0.1` makes GitHub build and publish a release.
+Pictures of maps lie in `ui/static/maps`, named after the map: `italy.webp`, 1200 × 750. See [Rights to pictures](../LICENSE-PICTURES.md).
+
+After a change of `go.mod`, run `deploy/licenses.sh`. It collects the licenses of all Go libraries.
+
+A tag such as `v1.1.1` makes GitHub build and publish a release.

@@ -26,6 +26,7 @@ type account struct {
 	Title  string              `json:"title"`
 	Panel  bool                `json:"panel"`            // panel accounts can sign in
 	Update string              `json:"update,omitempty"` // a newer version, only for owners
+	Maps   []string            `json:"maps"`             // that have a picture
 }
 
 func (s *Site) accountOf(u *auth.User) (account, error) {
@@ -33,7 +34,7 @@ func (s *Site) accountOf(u *auth.User) (account, error) {
 	if err != nil {
 		return account{}, err
 	}
-	a := account{Name: u.Name, Kind: u.Kind, Owner: u.Owner, Rights: u.Rights, Prefs: prefs, Title: s.title(), Panel: s.auth.HasPanel()}
+	a := account{Name: u.Name, Kind: u.Kind, Owner: u.Owner, Rights: u.Rights, Prefs: prefs, Title: s.title(), Panel: s.auth.HasPanel(), Maps: assets.mapPictures()}
 	if status := s.updates.Status(); u.Owner && status.Available {
 		a.Update = status.Latest
 	}
@@ -162,7 +163,7 @@ func (s *Site) savePassword(r *request) (any, error) {
 		return nil, err
 	}
 	if r.user.Kind != auth.Web {
-		return nil, invalid("You change this password in the panel")
+		return nil, invalid("You change this password in the Pterodactyl panel")
 	}
 	if err := checkPassword(input.Password); err != nil {
 		return nil, err

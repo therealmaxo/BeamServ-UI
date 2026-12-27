@@ -1,5 +1,6 @@
 import { api, attempt, post, remove } from '../lib/api.js';
 import { hold, iconButton, wideButton } from '../lib/buttons.js';
+import { copy } from '../lib/copy.js';
 import { add, h, icon, text } from '../lib/dom.js';
 import { dateText } from '../lib/format.js';
 import { t, translate } from '../lib/i18n.js';
@@ -11,7 +12,6 @@ import { empty, RIGHTS } from '../lib/parts.js';
 import { closeSheet, openSheet } from '../lib/sheet.js';
 import { me, servers } from '../lib/state.js';
 import { segment, tabs, textOptions } from '../lib/tabs.js';
-import { toast } from '../lib/toast.js';
 
 const LOG_PAGE = 80; // entries the server sends at once
 const USUAL_RIGHTS = ['players', 'sky', 'upload'];
@@ -104,7 +104,9 @@ function accountsView() {
     pages.set(answer.accounts);
   }
 
-  const hint = me.panel ? t('Accounts in addition to those of the panel') : t('Accounts for this website');
+  const hint = me.panel
+    ? t('Accounts in addition to those of the Pterodactyl panel')
+    : t('Accounts for this website');
   const button = h(
     'button.cta',
     { type: 'button', onclick: create },
@@ -176,11 +178,7 @@ function showAccount(account, done) {
       password.type = 'text';
       password.select();
     };
-    const copy = async () => {
-      if (!password.value) return;
-      await navigator.clipboard?.writeText(password.value);
-      toast(t('Copied'));
-    };
+    const copyPassword = () => password.value && copy(password.value, password);
     add(
       body,
       h('h2', {}, icon(account ? 'user-cog' : 'user-plus'), account?.name || t('New account')),
@@ -192,7 +190,7 @@ function showAccount(account, done) {
         password,
         eyeButton(password),
         iconButton('sparkles', t('Make up a password'), generate, 'small'),
-        iconButton('copy', t('Copy'), copy, 'small'),
+        iconButton('copy', t('Copy'), copyPassword, 'small'),
       ),
       h('h3', {}, t('Rights')),
       me.owner && ownerToggle,

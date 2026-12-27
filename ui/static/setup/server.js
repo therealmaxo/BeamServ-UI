@@ -1,10 +1,10 @@
 // The steps that describe a new server. The first setup and "Add a server" share them.
-import { iconButton } from '../lib/buttons.js';
 import { h, icon } from '../lib/dom.js';
-import { plural, t, translate } from '../lib/i18n.js';
+import { t, translate } from '../lib/i18n.js';
 import { infoButton, link, paragraphs } from '../lib/info.js';
 import { eyeButton, plainField, stepper, toggle } from '../lib/inputs.js';
-import { toast } from '../lib/toast.js';
+import { folderStep } from './folder.js';
+import { options } from './options.js';
 
 export const emptyServer = () => ({
   kind: '',
@@ -67,28 +67,24 @@ const portInfo = () =>
 const panelKeyInfo = () =>
   infoButton(t('API key'), () => [
     steps([
-      t('Sign in to your panel and click your account at the top right.'),
+      t('Sign in to your Pterodactyl panel and click your account at the top right.'),
       t('Open API Credentials and create a key. The description does not matter.'),
       t('Copy the key that starts with ptlc_ and paste it here.'),
     ]),
     paragraphs(
       t(
-        'It can do what your account can do. A panel user of its own that may only use the game server is safest.',
+        'It can do what your account can do. A Pterodactyl user of its own that may only use the game server is safest.',
       ),
     ),
   ]);
 
-const folderInfo = () =>
-  infoButton(t('Folder of the server'), () =>
+const missingInfo = () =>
+  infoButton(t('A server is missing?'), () =>
     paragraphs(
+      t('The Pterodactyl panel only shows what the user of the API key may see.'),
       t(
-        'BeamServ-UI needs direct access to the files of the server, mainly to the folder Resources/Client with the mods.',
+        'Open the missing server in the Pterodactyl panel, choose Users and add this user. Or go back and enter a key of somebody who can see it.',
       ),
-      t('BeamServ-UI looks for it by itself. If it finds nothing, choose it with the folder button.'),
-      t(
-        'Pterodactyl keeps them under /var/lib/pterodactyl/volumes, in a folder with the long ID of the server.',
-      ),
-      t('If BeamServ-UI runs in Docker, that folder must be listed under volumes in its compose.yml.'),
     ),
   );
 
@@ -130,37 +126,37 @@ export function serverSteps({ walk, ask, server, defaults, done }) {
           'pterodactyl',
           'layout-dashboard',
           'Pterodactyl',
-          t('The server already runs in your panel.'),
+          t('The server already runs in your Pterodactyl panel.'),
         ),
       ),
 
     options() {
-      const { options } = server;
-      options.port = defaults().port;
-      const isPrivate = toggle(t('Private, not in the server list'), on => void (options.private = on), {
+      const wanted = server.options;
+      wanted.port = defaults().port;
+      const isPrivate = toggle(t('Private, not in the server list'), on => void (wanted.private = on), {
         icon: 'eye-off',
       });
       const slots = stepper(
         t('Slots'),
         { icon: 'users', min: 1, max: 200 },
-        value => void (options.maxPlayers = value),
+        value => void (wanted.maxPlayers = value),
       );
-      isPrivate.set(options.private);
-      slots.set(options.maxPlayers);
+      isPrivate.set(wanted.private);
+      slots.set(wanted.maxPlayers);
       return walk().form(
         'rocket',
         t('Your server'),
         [
-          boundField('tag', t('Name of the server'), options, 'name', { maxlength: 100, required: true }),
+          boundField('tag', t('Name of the server'), wanted, 'name', { maxlength: 100, required: true }),
           overline('AuthKey', authKeyInfo()),
-          boundField('key', 'AuthKey', options, 'authKey', {
+          boundField('key', 'AuthKey', wanted, 'authKey', {
             placeholder: '',
             type: 'password',
             maxlength: 80,
             required: true,
           }),
           overline(t('Port'), portInfo()),
-          boundField('plug', t('Port'), options, 'port', {
+          boundField('plug', t('Port'), wanted, 'port', {
             type: 'number',
             min: 1024,
             max: 65535,
@@ -178,8 +174,8 @@ export function serverSteps({ walk, ask, server, defaults, done }) {
       const details = h(
         'div.list.gaps',
         {},
-        overline(t('Address of the panel')),
-        boundField('link', t('Address of the panel'), server.panel, 'url', {
+        overline(t('Address of the Pterodactyl panel')),
+        boundField('link', t('Address of the Pterodactyl panel'), server.panel, 'url', {
           type: 'url',
           placeholder: 'https://panel.example.com',
         }),
@@ -190,169 +186,70 @@ export function serverSteps({ walk, ask, server, defaults, done }) {
         server.panel.like = like;
         details.hidden = !!like;
       };
-      const choice = radioList(
-        [...known.map(({ id, url }) => ({ id, name: url })), { id: '', name: t('Another panel') }],
+      const choice = options(
+        [
+          ...known.map(panel => ({
+            id: panel.id,
+            icon: 'layout-dashboard',
+            name: panel.url.replace(/^https?:\/\//, ''),
+            detail: t('Same key as {x}', { x: panel.servers.join(', ') }),
+          })),
+          { id: '', icon: 'plus', name: t('Another Pterodactyl panel or key') },
+        ],
         server.panel.like,
         choose,
       );
+      choose(server.panel.like);
       return walk().form(
         'layout-dashboard',
-        t('Your panel'),
-        [known.length > 0 && choice, details],
+        t('Your Pterodactyl panel'),
+        [known.length > 0 && choice.el, details],
         async () => {
           found = await ask('panel', server);
-          if (!found.some(({ id }) => id === server.panel.server)) server.panel.server = found[0].id;
+          const free = found.filter(({ used }) => !used);
+          if (!free.some(({ id }) => id === server.panel.server)) {
+            server.panel.server = free.length === 1 ? free[0].id : '';
+            server.dir = '';
+          }
           walk().go('choose');
         },
       );
     },
 
     choose() {
-      const field = boundField('folder', '/var/lib/pterodactyl/volumes/…', server, 'dir', { required: true });
-      const input = field.querySelector('input');
-      const note = h('small.hint.found');
-      const say = (symbol, text) => note.replaceChildren(icon(symbol), h('span', {}, text));
-      const use = (path, mods) => {
-        server.dir = input.value = path;
-        say('badge-check', `${t('Game server')} · ${plural(mods, '{n} mod', '{n} mods')}`);
-      };
-      const browser = folderBrowser(path => ask('browse', { ...server, path }), use);
-      field.append(iconButton('folder', t('Choose the folder'), () => browser.toggle(server.dir), 'small'));
-
-      // Looks for the folder of the chosen server
-      let asked = 0;
-      const find = async () => {
-        const mine = ++asked;
-        say('loader', t('Looking for the folder …'));
-        note.classList.add('busy');
-        const folders = await ask('find', server).then(
-          answer => answer.folders || [],
-          () => [],
-        );
-        if (mine !== asked) return;
-        note.classList.remove('busy');
-        const sure = folders.filter(folder => folder.sure);
-        if (sure.length === 1 && !sure[0].problem) {
-          use(sure[0].path, sure[0].mods);
-          browser.close();
-          return;
-        }
-        if (sure.length === 1) {
-          server.dir = input.value = sure[0].path;
-          say('circle-alert', translate(sure[0].problem));
-          return;
-        }
-        say('search', t('Not found automatically. Choose the folder below.'));
-        browser.open(
-          sure[0]?.path || folders[0]?.path || server.dir,
-          folders.map(folder => folder.path),
-        );
-      };
-      queueMicrotask(find);
-
+      const none = found.every(({ used }) => used);
+      const list = options(
+        found.map(({ id, name, node, used }) => ({
+          id,
+          name,
+          detail: used
+            ? t('Already here as {x}', { x: used })
+            : [node && t('Node {x}', { x: node }), id.split('-')[0]].filter(Boolean).join(' · '),
+          disabled: !!used,
+        })),
+        server.panel.server,
+        id => {
+          if (server.panel.server !== id) server.dir = '';
+          server.panel.server = id;
+        },
+      );
       return walk().form(
         'server',
         t('Which server?'),
         [
-          radioList(found, server.panel.server, id => {
-            server.panel.server = id;
-            server.dir = input.value = '';
-            find();
-          }),
-          overline(t('Folder of the server'), folderInfo()),
-          field,
-          note,
-          browser.el,
+          none && h('p.hint', {}, t('All servers that this key can see are already here.')),
+          list.el,
+          h('div.withinfo', {}, h('p.hint', {}, t('A server is missing?')), missingInfo()),
         ],
         async () => {
-          const { mods } = await ask('folder', server);
-          await done();
-          toast(`${t('The folder fits')} · ${plural(mods, '{n} mod', '{n} mods')}`);
+          if (!server.panel.server) throw new Error(t('Choose a server first'));
+          walk().go('folder');
         },
       );
     },
+
+    folder: () => folderStep({ walk, ask, server, next: done }),
   };
-}
-
-// Lets somebody look through the folders of the machine that runs BeamServ-UI. use(path, mods) gets a game server.
-function folderBrowser(list, use) {
-  const where = h('code.where');
-  const up = iconButton('chevron-left', t('One folder up'), () => go(now.up), 'small');
-  const quick = h('div.quick');
-  const folders = h('div.folders');
-  const el = h('div.browser', { hidden: true }, h('div.at', {}, up, where), quick, folders);
-  let now = { up: '' };
-  let suggested = [];
-  let asked = 0;
-
-  const pill = path =>
-    h('button.pill', { type: 'button', onclick: () => go(path) }, icon('hard-drive'), h('span', {}, path));
-
-  async function go(path) {
-    const mine = ++asked;
-    el.classList.add('busy');
-    try {
-      const listing = await list(path);
-      if (mine !== asked) return;
-      now = listing;
-    } catch (error) {
-      if (mine === asked) toast(error.message, 'bad');
-      return;
-    } finally {
-      if (mine === asked) el.classList.remove('busy');
-    }
-    where.textContent = now.path || t('Drives');
-    up.disabled = now.top || !now.path;
-    quick.replaceChildren(...[...new Set([...suggested, ...now.shortcuts])].map(pill));
-    folders.replaceChildren(
-      ...now.folders.map(folder =>
-        h(
-          'button.row.folder',
-          { type: 'button', class: folder.server ? 'server' : '', onclick: () => go(folder.path) },
-          icon(folder.server ? 'badge-check' : 'folder'),
-          h('span', {}, folder.name),
-          icon('chevron-right', 'next'),
-        ),
-      ),
-    );
-    if (!now.folders.length) folders.append(h('small.hint', {}, t('No folders in it')));
-    if (now.server && !now.problem) use(now.path, now.mods);
-    folders.scrollTop = 0;
-  }
-
-  return {
-    el,
-    open(path, more = []) {
-      suggested = more;
-      el.hidden = false;
-      go(path || '');
-    },
-    close: () => void (el.hidden = true),
-    toggle(path) {
-      if (el.hidden) this.open(path, suggested);
-      else el.hidden = true;
-    },
-  };
-}
-
-function radioList(options, chosen, onchange) {
-  const buttons = options.map(({ id, name }) =>
-    h(
-      'button.pill',
-      {
-        type: 'button',
-        role: 'radio',
-        'aria-checked': String(id === chosen),
-        onclick: () => {
-          buttons.forEach((button, i) => button.setAttribute('aria-checked', String(options[i].id === id)));
-          onchange(id);
-        },
-      },
-      icon('server'),
-      h('span', {}, name),
-    ),
-  );
-  return h('div.list.gaps', { role: 'radiogroup' }, buttons);
 }
 
 export const restartToggle = server => {

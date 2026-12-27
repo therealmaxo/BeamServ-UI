@@ -3,7 +3,7 @@
 #   irm https://raw.githubusercontent.com/therealmaxo/BeamServ-UI/main/install.ps1 | iex
 #
 # With options:
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/therealmaxo/BeamServ-UI/main/install.ps1))) -Version 1.0.0 -Autostart
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/therealmaxo/BeamServ-UI/main/install.ps1))) -Version 1.1.0 -Autostart
 param([string]$Version = '', [switch]$Autostart)
 
 $ErrorActionPreference = 'Stop'

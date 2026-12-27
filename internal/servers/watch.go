@@ -31,6 +31,8 @@ func (s *Server) Poke() {
 // watch looks at the server, shows the website what is new and notices what is worth a notification.
 func (s *Server) watch(ctx context.Context) {
 	var observer observer
+	recorder := newRecorder(s.Past, s.limits.StatsDays)
+	defer recorder.close()
 	var lastLook, nextCrowning time.Time
 	for ctx.Err() == nil {
 		watched, busy := s.Feed.watched(), false
@@ -40,6 +42,8 @@ func (s *Server) watch(ctx context.Context) {
 		if !busy || time.Since(lastLook) >= whileWatched {
 			lastLook = time.Now()
 			power, state := s.look()
+			recorder.see(lastLook, power, state, s.answered)
+			recorder.countStorage(lastLook, s.Mods.Count)
 			s.Feed.publish(map[string]any{"power": power})
 			s.Feed.publish(gameParts(state))
 			observer.notice(s, power.Status, state)
@@ -64,7 +68,9 @@ func (s *Server) watch(ctx context.Context) {
 }
 
 func (s *Server) look() (game.Power, *game.State) {
+	asked := time.Now()
 	power, err := s.Game.Power()
+	s.answered = time.Since(asked)
 	if err != nil {
 		power = game.Power{Status: game.Unknown, Error: err.Error()}
 	}

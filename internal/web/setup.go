@@ -51,7 +51,7 @@ func newSetup(s *Site) (*setup, error) {
 	})
 	u.handle("defaults", func(setupInput) (any, error) { return defaults(), nil })
 	u.handle("panel", func(in setupInput) (any, error) { return s.panelServers(in.Server) })
-	u.handle("folder", func(in setupInput) (any, error) { return checkFolder(in.Server) })
+	u.handle("folder", func(in setupInput) (any, error) { return s.checkFolder(in.Server) })
 	u.handle("find", func(in setupInput) (any, error) { return s.findFolders(in.Server) })
 	u.handle("browse", func(in setupInput) (any, error) { return browse(in.Server) })
 	u.handle("database", func(in setupInput) (any, error) { return nil, s.checkDatabase(in.Server) })

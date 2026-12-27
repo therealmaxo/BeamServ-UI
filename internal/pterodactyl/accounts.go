@@ -61,10 +61,10 @@ func (a *Accounts) Test(serverUUID string) error {
 	var n int
 	if err := a.db.QueryRow("SELECT count(*) FROM servers WHERE uuid=?", serverUUID).Scan(&n); err != nil {
 		slog.Warn("panel database", "error", err)
-		return errors.New("The panel database is not reachable or the login is wrong")
+		return errors.New("The Pterodactyl database is not reachable or the login is wrong")
 	}
 	if n == 0 {
-		return errors.New("The server is not in this panel database")
+		return errors.New("The server is not in this Pterodactyl database")
 	}
 	return nil
 }

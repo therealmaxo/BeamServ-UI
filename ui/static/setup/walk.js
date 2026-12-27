@@ -38,6 +38,12 @@ export function createWalk(stage, { steps, path }) {
     if (!isPhone()) el.querySelector('input')?.focus({ preventScroll: true });
   }
 
+  // Draws the step that is open again, as after a change of the language
+  function redraw() {
+    clearToasts();
+    stage.replaceChildren(steps[current]());
+  }
+
   function back() {
     const name = behind.pop();
     if (name) show(name, -1);
@@ -47,6 +53,8 @@ export function createWalk(stage, { steps, path }) {
     stage,
     dots,
     show,
+    redraw,
+    isAt: name => name === current,
     go(name) {
       behind.push(current);
       show(name);

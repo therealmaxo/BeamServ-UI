@@ -5,10 +5,13 @@ import { setIcon } from '../lib/motion.js';
 import { me } from '../lib/state.js';
 import { marker } from '../lib/tabs.js';
 
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const KEY = 'sidebar';
 const IN_BAR = 4; // sections a phone shows at once, the others are behind "More"
+const MOST_IN_ROW = 5;
+const PARTS = 60; // columns of the grid on phones, so that rows of 1 to 6 sections fill it evenly
 
-export function navigation({ pages, onopen, onsignout }) {
+export function navigation({ pages, onopen, onsearch, onsignout }) {
   const hasMore = pages.length > IN_BAR + 1;
   const follow = id => event => {
     if (event.metaKey || event.ctrlKey) return; // opens a new tab
@@ -16,10 +19,23 @@ export function navigation({ pages, onopen, onsignout }) {
     onopen(id);
   };
 
+  // Where a section is on phones: the first ones in the bar at the bottom, the others in rows above it
+  const behind = hasMore ? pages.length - IN_BAR : 0;
+  const rows = Math.ceil(behind / MOST_IN_ROW);
+  const perRow = Math.ceil(behind / rows) || 0;
+  const inBar = PARTS / (hasMore ? IN_BAR + 1 : pages.length);
+  const placeOf = i => {
+    if (!hasMore || i < IN_BAR) return { '--in-row': rows + 1, '--parts': inBar };
+    const row = Math.floor((i - IN_BAR) / perRow);
+    const inThisRow = Math.min(perRow, behind - row * perRow);
+    return { '--in-row': row + 1, '--parts': PARTS / inThisRow };
+  };
+
   const links = pages.map((page, i) =>
     h(
       'a',
       {
+        style: placeOf(i),
         href: '/' + page.id,
         class: [hasMore && i >= IN_BAR && 'rest', page.id === 'profile' && 'phone-only']
           .filter(Boolean)
@@ -36,6 +52,7 @@ export function navigation({ pages, onopen, onsignout }) {
     'button.navmore',
     {
       type: 'button',
+      style: { '--in-row': rows + 1, '--parts': inBar },
       'aria-label': t('More sections'),
       'aria-expanded': 'false',
       onclick: () => raise(!isRaised()),
@@ -48,6 +65,14 @@ export function navigation({ pages, onopen, onsignout }) {
     { type: 'button', 'aria-label': t('Sidebar'), onclick: () => unfold(!shell.classList.contains('open')) },
     icon('panel-left'),
     h('span', {}, t('Collapse')),
+  );
+  const keys = `${isMac ? '⌘' : t('Ctrl')} K`;
+  const search = h(
+    'button.navsearch',
+    { type: 'button', 'data-tip': `${t('Search')} · ${keys}`, 'aria-label': t('Search'), onclick: onsearch },
+    icon('search'),
+    h('span', {}, t('Search')),
+    h('span.keys', {}, keys),
   );
   const profile = h(
     'a.whoami',
@@ -78,8 +103,9 @@ export function navigation({ pages, onopen, onsignout }) {
   box.append(mark.led, ...links, ...(hasMore ? [more] : []));
   const el = h(
     'nav.nav',
-    { 'aria-label': t('Sections'), style: { '--count': hasMore ? IN_BAR + 1 : pages.length } },
+    { 'aria-label': t('Sections'), style: { '--rows': rows } },
     fold,
+    search,
     box,
     h('div.navfoot', {}, profile, signOut),
   );
@@ -112,6 +138,7 @@ export function navigation({ pages, onopen, onsignout }) {
 
   const listening = new AbortController();
   const { signal } = listening;
+  // It stays open while somebody looks through the sections, and closes as soon as they use a page
   addEventListener('pointerdown', event => event.target.closest('.nav') || raise(false), { signal });
   addEventListener('keydown', event => event.key === 'Escape' && raise(false), { signal });
 
@@ -133,7 +160,6 @@ export function navigation({ pages, onopen, onsignout }) {
         if (link.dataset.id === id) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
       }
-      raise(false);
       mark.place(true);
     },
     destroy: () => listening.abort(),

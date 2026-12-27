@@ -1,5 +1,5 @@
 import { command } from '../lib/api.js';
-import { iconButton } from '../lib/buttons.js';
+import { hold, iconButton } from '../lib/buttons.js';
 import { h, icon, text } from '../lib/dom.js';
 import { duration, now } from '../lib/format.js';
 import { t } from '../lib/i18n.js';
@@ -10,6 +10,7 @@ import { pager } from '../lib/pager.js';
 import { empty, groupIcon, groupName } from '../lib/parts.js';
 import { can, list, live } from '../lib/state.js';
 import { segment } from '../lib/tabs.js';
+import { forget, mayForget } from './forget.js';
 import { showPlayer } from './player.js';
 
 const VIEWS = {
@@ -147,6 +148,7 @@ function makeCard(player, right) {
     h('i.ava', {}, icon('user')),
     h('div.lbl', {}, h('b', {}, player.name), h('small')),
     h('i.mark'),
+    right && hold(iconButton('trash-2', t('Delete'), null, 'small drop'), () => forget(player.name)),
     mark,
   );
 }
@@ -156,6 +158,8 @@ function showCard(card, player) {
   card.classList.toggle('out', player.isBanned);
   setIcon(card.querySelector('.ava'), player.isBanned ? 'ban' : groupIcon(player.group));
   text(card.querySelector('small'), describe(player));
+  const drop = card.querySelector('.drop');
+  if (drop) drop.hidden = !mayForget(player.name);
   const mark = card.querySelector('.flag');
   const tip = player.whitelisted ? t('Remove from the whitelist') : t('Add to the whitelist');
   mark.classList.toggle('on', !!player.whitelisted);

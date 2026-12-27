@@ -5,14 +5,14 @@ Everything can be set on the website. This page is for installs without the setu
 ## Installer options
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/therealmaxo/BeamServ-UI/main/install.sh | sudo sh -s -- --version 1.0.0 --port 3010 --user pterodactyl
+curl -fsSL https://raw.githubusercontent.com/therealmaxo/BeamServ-UI/main/install.sh | sudo sh -s -- --version 1.1.0 --port 3010 --user pterodactyl
 ```
 
 | Option | Meaning |
 |---|---|
 | `--version` | a specific version from [Releases](https://github.com/therealmaxo/BeamServ-UI/releases) |
 | `--port` | port of the website, default `3010` |
-| `--user` | run as this user, for example the owner of Pterodactyl's server folders |
+| `--user` | run as this user, default `beamserv`, or the owner of the server folders if Wings runs here |
 | `--uninstall` | remove BeamServ-UI, the data stays |
 
 On Windows, the top of [install.ps1](../install.ps1) shows how to pass a version.
@@ -24,6 +24,8 @@ On Windows, the top of [install.ps1](../install.ps1) shows how to pass a version
 | Linux installer, .deb, .rpm | `/var/lib/beamserv-ui` |
 | Windows | `%LOCALAPPDATA%\BeamServ-UI\data` |
 | Docker | the volume `data` |
+
+The statistics are in `servers/<ID>/stats.db`: numbers, names of players, cars and maps, no IP addresses and no chat.
 
 Logs on Linux: `journalctl -u beamserv-ui`. Forgot your password: `sudo -u beamserv beamserv-ui --data /var/lib/beamserv-ui passwd NAME`
 
@@ -45,6 +47,7 @@ They take precedence over `config.json`.
 | `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME` | panel database, for signing in with panel accounts | |
 | `SOURCE_AGE`, `SOURCE_EVERY` | seconds a new file must stay unchanged, seconds between checks | `900`, `120` |
 | `TRASH_DAYS` | days until deleted mods are removed for good | `30` |
+| `STATS_DAYS` | days the statistics go back, `0` turns them off | `400` |
 | `MAX_UPLOAD_GB`, `MAX_UNPACKED_GB`, `MIN_FREE_GB` | limits for imports | `25`, `80`, `5` |
 
 ## Panel accounts

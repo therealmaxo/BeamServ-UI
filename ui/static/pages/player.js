@@ -4,19 +4,21 @@ import { hold, iconButton, wideButton } from '../lib/buttons.js';
 import { add, h, icon, text } from '../lib/dom.js';
 import { duration, now } from '../lib/format.js';
 import { plural, t } from '../lib/i18n.js';
+import { infoButton, paragraphs } from '../lib/info.js';
 import { field, slider, stepper, toggle } from '../lib/inputs.js';
 import { renderList } from '../lib/list.js';
 import { setIcon } from '../lib/motion.js';
 import { groupIcon, groupName } from '../lib/parts.js';
-import { openSheet } from '../lib/sheet.js';
+import { closeSheet, openSheet } from '../lib/sheet.js';
 import { can, groupNamed, knownPlayer, list, live, onlinePlayer } from '../lib/state.js';
 import { segment, tabs } from '../lib/tabs.js';
+import { forget, mayForget } from './forget.js';
 import { ceiLevelInfo, levelInfo } from './levels.js';
 
 const AUTOMATIC_GROUPS = ['inactive', 'guest', 'default'];
 
 export function showPlayer(name) {
-  openSheet(name, body => {
+  openSheet(name, (body, foot) => {
     const right = can('players');
     const avatar = h('i.ava.xl', {}, icon('user'));
     const status = h('span.meta');
@@ -37,8 +39,26 @@ export function showPlayer(name) {
       garage.el,
       penalties.el,
     );
+    const remove = hold(wideButton('trash-2', t('Delete player'), null, 'danger'), async () => {
+      if (await forget(name)) closeSheet();
+    });
+    if (right) {
+      add(
+        foot,
+        remove,
+        infoButton(t('Delete player'), () =>
+          paragraphs(
+            t(
+              'Removes the player from the list and from the whitelist, with all rights. Whoever joins again starts anew.',
+            ),
+            t('Statistics stay. Players who are online or banned cannot be deleted.'),
+          ),
+        ),
+      );
+    }
 
     const update = () => {
+      foot.hidden = !right || !mayForget(name);
       const online = onlinePlayer(name);
       const known = knownPlayer(name) || {};
       const group = online?.group || known.group || 'default';

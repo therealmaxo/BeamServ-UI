@@ -63,8 +63,10 @@ async function start() {
   title = hello.title;
   try {
     signIn(await api('me'));
-  } catch {
-    showLogin(root, title, signIn);
+  } catch (error) {
+    // Only somebody who is not signed in needs the form. Everything else passes.
+    if (error.status === 401) showLogin(root, title, signIn);
+    else setTimeout(start, 3000);
   }
 }
 

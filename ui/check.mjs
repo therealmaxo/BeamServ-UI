@@ -52,6 +52,9 @@ for (const program of programs) {
       messages.add(withoutEscapes(text).replace(/:( %s)*:? ?(%s)?$/, ''));
   }
 }
+for (const text of stringsIn(read('cmd/beamserv-ui-app/window_windows.go'), /errors\.New\("([^"]*)"\)/g))
+  messages.add(text);
+for (const text of stringsIn(read('bridge/WebBridge.lua'), /\berror\("([A-Z][^"]*)"\)/g)) messages.add(text);
 const NAMES = [
   'Discord',
   'Telegram',
@@ -67,6 +70,7 @@ for (const name of NAMES) messages.delete(name);
 // ---------------------------------------------------------------- Comparison
 
 const problems = [];
+
 const shape = text => text.replace(/%[sd]|\{\w+\}/g, '{}');
 for (const file of filesIn('ui/static/lang/', '.json')) {
   const { words, patterns, plurals = {} } = JSON.parse(read(file));
@@ -97,7 +101,7 @@ for (const file of filesIn('ui/static/lang/', '.json')) {
 
 const symbols = [
   ...scripts.flatMap(script =>
-    stringsIn(script, /\b(?:icon: |(?:icon|iconButton|wideButton|empty|button)\(\s*)'([\w-]+)'/g),
+    stringsIn(script, /\b(?:icon: |(?:icon|iconButton|wideButton|empty|button|part)\(\s*)'([\w-]+)'/g),
   ),
   ...programs.flatMap(program => stringsIn(program, /\bIcon: "([\w-]+)"/g)),
   ...programs.flatMap(program => stringsIn(program, /^\t\{\w+, "[^"]+", "([\w-]+)", (?:true|false)\}/gm)), // events

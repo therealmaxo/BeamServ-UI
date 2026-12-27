@@ -338,6 +338,7 @@
   border-radius: inherit;
   pointer-events: none;
   overflow: hidden;
+  opacity: calc(var(--p) * 100); /* nothing of it shows before somebody holds the button */
 }
 
 .holdfill::before {
@@ -870,12 +871,15 @@ h2 > .field .i {
 }
 
 .dots {
+  --step: 22px;
+  position: relative;
   display: flex;
   align-items: center;
+  height: 34px;
 }
 
 .dots button {
-  width: 20px;
+  width: var(--step);
   height: 34px;
   display: grid;
   place-items: center;
@@ -887,22 +891,59 @@ h2 > .field .i {
   height: 7px;
   border-radius: calc(4px * var(--rounding));
   background: var(--mark);
-  transition:
-    width 0.26s var(--soft),
-    background 0.2s;
+  transition: background 0.2s;
 }
 
 .dots button:hover::after {
   background: var(--dim);
 }
 
-.dots button[aria-current='true'] {
-  width: 32px;
+/* The mark on the dots, see lib/pagemark.js */
+.dots .led {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 13px;
+  height: 8px;
+  border-radius: calc(4px * var(--rounding));
+  background: var(--accent);
+  pointer-events: none;
+  will-change: transform, width;
 }
 
-.dots button[aria-current='true']::after {
-  width: 22px;
-  background: var(--accent);
+/* With many pages it is a line with a moving part */
+.dots.line {
+  width: 150px;
+}
+
+.dots.line::before {
+  content: '';
+  width: 100%;
+  height: 3px;
+  border-radius: calc(2px * var(--rounding));
+  background: var(--track);
+}
+
+.dots.line .led {
+  top: 15.5px;
+  height: 3px;
+}
+
+/* While a page slides, its neighbour stands beside it */
+.sliding {
+  position: relative;
+  will-change: translate;
+}
+
+.nextpage {
+  position: absolute !important;
+  top: 0;
+  width: 100%;
+  margin: 0 !important;
+}
+
+.panel:has(> .sliding) {
+  overflow: clip;
 }
 
 /* Settings that the server describes: a label above each field */

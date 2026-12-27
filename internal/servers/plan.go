@@ -60,6 +60,11 @@ func (p Plan) install(ctx context.Context, c config.Server, progress game.Progre
 	if c.Kind == config.Local {
 		return false, game.InstallLocal(ctx, c.Dir, p.Options, progress)
 	}
+	if isFresh(c.Dir) {
+		if err := os.MkdirAll(c.ModDir(), 0o755); err != nil {
+			return false, errReadOnly
+		}
+	}
 	client := pterodactyl.NewClient(c.Panel)
 	if game.CheckPlugins(client) == (game.Plugins{Cobalt: true, CEI: true, Bridge: true}) {
 		return false, nil
@@ -81,12 +86,17 @@ func (p Plan) remember(dataDir string) error {
 	)
 }
 
+var errReadOnly = errors.New("BeamServ-UI may not write into this folder. It has to run as the user the folder belongs to")
+
 // CheckFolder looks whether the folder belongs to a server and is writable. It returns how many mods are in it.
 func CheckFolder(dir string) (modCount int, err error) {
 	if !filepath.IsAbs(dir) {
 		return 0, errors.New("Enter the full path of the folder")
 	}
 	modDir := config.Server{Dir: dir}.ModDir()
+	if isFresh(dir) {
+		modDir = dir // the folder for mods gets created later
+	}
 	entries, err := os.ReadDir(modDir)
 	if errors.Is(err, os.ErrPermission) {
 		return 0, errors.New("No permission to read the folder")
@@ -96,7 +106,7 @@ func CheckFolder(dir string) (modCount int, err error) {
 	}
 	test := filepath.Join(modDir, ".beamserv-test")
 	if os.WriteFile(test, nil, 0o600) != nil {
-		return 0, errors.New("The folder is read-only")
+		return 0, errReadOnly
 	}
 	os.Remove(test)
 	for _, e := range entries {

@@ -6,6 +6,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log/slog"
+	"os"
 	"slices"
 	"sync"
 
@@ -30,6 +32,10 @@ type Manager struct {
 func Start(ctx context.Context, c *config.Config, site *store.Site, center *notify.Center) (*Manager, error) {
 	m := &Manager{ctx: ctx, config: c, site: site, center: center}
 	for _, server := range c.Servers() {
+		if twin := m.WithPanelID(server.Panel.Server); twin != nil {
+			// Commands for one of them would reach the other
+			slog.Warn("two servers have the same ID in the panel, remove one of them", "first", twin.ID, "second", server.ID)
+		}
 		if _, err := m.run(server); err != nil {
 			return nil, err
 		}
@@ -68,6 +74,30 @@ func (m *Manager) Get(id string) *Server {
 	return nil
 }
 
+// WithFolder returns the server that uses this folder, or nil.
+func (m *Manager) WithFolder(dir string) *Server {
+	info, err := os.Stat(dir)
+	for _, s := range m.All() {
+		if s.Dir == dir {
+			return s
+		}
+		if other, err2 := os.Stat(s.Dir); err == nil && err2 == nil && os.SameFile(info, other) {
+			return s
+		}
+	}
+	return nil
+}
+
+// WithPanelID returns the server with this ID in the panel, or nil.
+func (m *Manager) WithPanelID(id string) *Server {
+	for _, s := range m.All() {
+		if s.Kind == config.Pterodactyl && id != "" && s.Panel.Server == id {
+			return s
+		}
+	}
+	return nil
+}
+
 func newID() string {
 	raw := make([]byte, 4)
 	rand.Read(raw)
@@ -80,10 +110,11 @@ func (m *Manager) Add(ctx context.Context, p Plan, progress game.Progress) (*Ser
 	if c.Kind == config.Local && c.Dir == "" {
 		c.Dir = m.config.ServerData(c.ID) + "/game"
 	}
-	for _, other := range m.config.Servers() {
-		if other.Dir == c.Dir {
-			return nil, errors.New("This folder already belongs to another server")
-		}
+	if m.WithFolder(c.Dir) != nil {
+		return nil, errors.New("This folder already belongs to another server")
+	}
+	if c.Kind == config.Pterodactyl && m.WithPanelID(c.Panel.Server) != nil {
+		return nil, errors.New("This server is already here")
 	}
 	changed, err := p.install(ctx, c, progress)
 	if err != nil {

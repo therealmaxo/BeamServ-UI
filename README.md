@@ -56,6 +56,8 @@ At the first start, enter the address of your BeamServ-UI, the same one you use 
 - **Mods:** upload `.zip`, `.rar` and `.7z`, also bundles of several mods. They go live without a restart. New mods can come by themselves from OneDrive, Google Drive, Dropbox, Nextcloud, WebDAV, a network drive or a folder
 - **Players:** whitelist, kick, ban, mute, groups and levels
 - **Map, time and weather**, gravity, cars per player, blocked cars and parts
+- **Statistics:** players, playing time, cars, maps, processor and memory as graphs, up to 400 days back
+- **Search** for players, mods, maps and settings, with `Ctrl+K`
 - **Notifications** by e-mail, Discord, Telegram, ntfy or webhook
 - **Accounts** with rights per server and a log of who did what
 - **Several servers** in one place, Pterodactyl and your own mixed
@@ -67,9 +69,13 @@ At the first start, enter the address of your BeamServ-UI, the same one you use 
   <img src="docs/map.webp" alt="Map" width="49%">
 </p>
 <p>
+  <img src="docs/stats.webp" alt="Statistics" width="49%">
   <img src="docs/sky.webp" alt="Time and weather" width="49%">
-  <img src="docs/phone.webp" alt="Cockpit on the phone" width="24%">
-  <img src="docs/phone-mods.webp" alt="Mods on the phone" width="24%">
+</p>
+<p>
+  <img src="docs/phone.webp" alt="Cockpit on the phone" width="32%">
+  <img src="docs/phone-mods.webp" alt="Mods on the phone" width="32%">
+  <img src="docs/phone-stats.webp" alt="Statistics on the phone" width="32%">
 </p>
 
 ## Updates
@@ -96,6 +102,8 @@ Only share mods you are allowed to share. Everyone who joins your server downloa
 
 ## License
 
-[GPL-3.0](LICENSE). Icons: [Lucide](ui/static/vendor/LUCIDE-LICENSE.txt) (ISC). Fonts: [Saira](ui/static/vendor/SAIRA-LICENSE.txt) and [Exo 2](ui/static/vendor/EXO2-LICENSE.txt) (OFL).
+[GPL-3.0](LICENSE). Icons: [Lucide](ui/static/vendor/LUCIDE-LICENSE.txt) (ISC). Fonts: [Saira](ui/static/vendor/SAIRA-LICENSE.txt) and [Exo 2](ui/static/vendor/EXO2-LICENSE.txt) (OFL). [Go libraries](ui/static/vendor/GO-LICENSES.txt).
+
+The GPL does not cover pictures of maps and mods, see [Rights to pictures](LICENSE-PICTURES.md).
 
 A community project, not affiliated with BeamNG GmbH, BeamMP, Pterodactyl or the authors of Cobalt Essentials.

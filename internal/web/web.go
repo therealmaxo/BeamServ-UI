@@ -118,6 +118,7 @@ func (s *Site) route() {
 	s.handle("GET /api/servers/{server}/live", anybody, s.live)
 	s.handle("POST /api/servers/{server}/command", anybody, s.command)
 	s.handle("POST /api/servers/{server}/power", anybody, s.power)
+	s.handle("GET /api/servers/{server}/stats", anybody, s.stats)
 	s.handle("GET /api/servers/{server}/console", owner, s.readConsole)
 	s.handle("POST /api/servers/{server}/console", owner, s.writeConsole)
 	s.handle("GET /api/servers/{server}/program", owner, s.showProgram)

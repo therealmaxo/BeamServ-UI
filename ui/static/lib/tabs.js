@@ -109,10 +109,10 @@ export function tabs(page, items) {
     move(next.el, [from, { opacity: 1, transform: 'none' }], 300, SOFT);
   };
 
-  const buttons = items.map(({ icon: symbol, label }, i) =>
+  const buttons = items.map(({ id, icon: symbol, label }, i) =>
     h(
       'button',
-      { type: 'button', role: 'tab', 'aria-label': label, onclick: () => show(i) },
+      { type: 'button', role: 'tab', 'data-tab': id, 'aria-label': label, onclick: () => show(i) },
       icon(symbol),
       h('span', {}, label),
     ),
@@ -125,7 +125,10 @@ export function tabs(page, items) {
     show((open + step + items.length) % items.length);
     buttons[open].focus();
   };
-  for (const item of items) item.el.hidden = true;
+  for (const item of items) {
+    item.el.hidden = true;
+    item.el.dataset.tab = item.id;
+  }
   bar.show = id =>
     show(
       Math.max(

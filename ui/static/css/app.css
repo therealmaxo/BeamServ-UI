@@ -29,7 +29,7 @@
   flex: none;
   position: relative;
   padding-top: 11px; /* in one line with the buttons */
-  padding-right: max(var(--frame, 132px) + 12px, calc((100% - 1480px) / 2 + 28px));
+  padding-right: max(var(--frame, 132px) + 12px, calc((100% - var(--page)) / 2 + 28px));
 }
 
 .framed .shell {
@@ -44,7 +44,7 @@
   max-width: none;
   min-height: 0;
   overflow: hidden auto;
-  padding-inline: max(28px, calc((100% - 1480px) / 2 + 28px));
+  padding-inline: max(28px, calc((100% - var(--page)) / 2 + 28px));
   scrollbar-width: thin;
   scrollbar-color: var(--track) transparent;
 }

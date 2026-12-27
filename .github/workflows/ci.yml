@@ -23,6 +23,9 @@ jobs:
       - run: go test ./...
       - name: Translations and icons
         run: node ui/check.mjs
+      - name: Licenses of the Go libraries
+        if: runner.os == 'Linux'
+        run: deploy/licenses.sh && git diff --exit-code ui/static/vendor/GO-LICENSES.txt
       - name: Known vulnerabilities
         if: runner.os == 'Linux'
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
@@ -55,7 +58,7 @@ jobs:
           android/build.sh 0.0.1 test.apk
       - name: Installer syntax
         if: runner.os == 'Linux'
-        run: shellcheck -s sh install.sh deploy/build.sh android/build.sh
+        run: shellcheck -s sh install.sh deploy/build.sh deploy/licenses.sh android/build.sh
       - name: Installer syntax
         if: runner.os == 'Windows'
         shell: pwsh

@@ -10,18 +10,21 @@ import { can, current, live, me } from '../lib/state.js';
 import { route } from '../lib/tabs.js';
 import accounts from '../pages/accounts.js';
 import cockpit from '../pages/cockpit.js';
+import maps from '../pages/maps.js';
 import mods from '../pages/mods.js';
 import players from '../pages/players.js';
 import profile from '../pages/profile.js';
 import rules from '../pages/rules.js';
 import server from '../pages/server.js';
 import sky from '../pages/sky.js';
+import stats from '../pages/stats.js';
 import { createTray } from '../pages/uploads.js';
 import { connect } from './connection.js';
 import { navigation } from './navigation.js';
+import { createSearch } from './search.js';
 import { serverSwitch } from './servers.js';
 
-const PAGES = [cockpit, mods, players, sky, rules, server, accounts, profile];
+export const PAGES = [cockpit, sky, mods, players, maps, rules, stats, server, accounts, profile];
 
 const noServer = {
   id: 'cockpit',
@@ -36,8 +39,9 @@ const noServer = {
 // Shows the website for the current server. Returns how to take it down again.
 export function showShell(root, { onswitch, onadd, onsignout }) {
   const pages = current.id ? PAGES.filter(page => !page.right || can(page.right)) : [noServer, profile];
-  const nav = navigation({ pages, onopen: id => open(id), onsignout });
+  const nav = navigation({ pages, onopen: id => open(id), onsearch: () => search.show(), onsignout });
   const servers = serverSwitch({ onswitch, onadd });
+  const search = createSearch({ pages, open: (id, tab) => open(id, tab), onswitch });
   const tray = createTray();
   const count = h('span.num');
   const offline = h('div.chip.lost', { hidden: true, 'data-tip': t('Connection lost') }, icon('wifi-off'));
@@ -55,6 +59,7 @@ export function showShell(root, { onswitch, onadd, onsignout }) {
     h('span.space'),
     offline,
     news,
+    iconButton('search', t('Search'), () => search.show(), 'topfind'),
     h('div.chip', { 'data-tip': t('Players') }, icon('users'), count),
     iconButton('log-out', t('Sign out'), onsignout, 'topout'),
   );
@@ -148,6 +153,7 @@ export function showShell(root, { onswitch, onadd, onsignout }) {
     closeSheet();
     closePopover();
     page?.destroy?.();
+    search.destroy();
     tray.destroy();
     nav.destroy();
   };

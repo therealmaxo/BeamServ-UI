@@ -104,7 +104,7 @@ func (s *Site) freeName(name string) (string, error) {
 	}
 	inPanel, err := s.auth.PanelHas(name)
 	if err != nil {
-		return "", refusal{503, "The panel is not reachable"}
+		return "", refusal{503, "The Pterodactyl panel is not reachable"}
 	}
 	existing, err := s.db.AccountByName(name)
 	if err != nil {
